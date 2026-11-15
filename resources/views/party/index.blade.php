@@ -2447,12 +2447,22 @@
         filledState.querySelector('.slot-char-stars').textContent = '★'.repeat(char.rarity || 5);
 
         const extraDiv = filledState.querySelector('.slot-char-extra');
+        extraDiv.classList.remove('d-none');
         if (char.level !== null && char.level !== undefined) {
-          extraDiv.classList.remove('d-none');
-          extraDiv.innerHTML = `<span class="badge bg-dark border border-secondary text-warning" style="font-size: 0.65rem;">Lv.${char.level} C${char.constellation ?? 0}</span>`;
+          extraDiv.innerHTML = `
+            <div class="d-flex align-items-center justify-content-center gap-1 mt-1">
+              <span class="badge bg-dark border border-secondary text-warning" style="font-size: 0.65rem;">Lv.${char.level} C${char.constellation ?? 0}</span>
+              <button type="button" class="btn btn-xs btn-open-char-details py-0 px-1" style="background: rgba(251,191,36,0.18); border: 1px solid rgba(251,191,36,0.5); color: #fbbf24; font-size: 0.62rem;" title="Lihat Detail Skill & Konstelasi (Bahasa Indonesia)" data-character-id="${char.id}" data-owned-level="${char.level}" data-owned-constellation="${char.constellation ?? 0}">
+                <i class="bi bi-stars"></i> Skill
+              </button>
+            </div>
+          `;
         } else {
-          extraDiv.classList.add('d-none');
-          extraDiv.innerHTML = '';
+          extraDiv.innerHTML = `
+            <button type="button" class="btn btn-xs btn-open-char-details py-0 px-2 mt-1" style="background: rgba(251,191,36,0.18); border: 1px solid rgba(251,191,36,0.5); color: #fbbf24; font-size: 0.62rem;" title="Lihat Detail Skill & Konstelasi (Bahasa Indonesia)" data-character-id="${char.id}">
+              <i class="bi bi-stars"></i> Skill & Konstelasi
+            </button>
+          `;
         }
       } else {
         slotEl.classList.remove('filled');
@@ -4972,4 +4982,5 @@
   }
 </script>
 @endpush
+@include('partials.character-detail-modal')
 @endsection

@@ -23,13 +23,19 @@ class Character extends Model
         'icon_url',
         'splash_url',
         'description',
+        'talents_data',
+        'constellations_data',
+        'details_synced_at',
         'is_active',
     ];
 
     protected $casts = [
-        'avatar_id' => 'integer',
-        'rarity' => 'integer',
-        'is_active' => 'boolean',
+        'avatar_id'           => 'integer',
+        'rarity'              => 'integer',
+        'talents_data'        => 'array',
+        'constellations_data' => 'array',
+        'details_synced_at'   => 'datetime',
+        'is_active'           => 'boolean',
     ];
 
     /**

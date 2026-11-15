@@ -1786,5 +1786,422 @@ class EnkaNetworkService
             'total'   => ArtifactSet::count(),
         ];
     }
+
+    /**
+     * Sinkronisasi detail Skill (Talents) & Konstelasi (C1-C6) satu karakter
+     * menggunakan Project Amber API dalam Bahasa Indonesia (Opsi A - Database Lokal + Lazy Caching).
+     */
+    public function syncCharacterDetails(Character $character, string $lang = 'id', bool $force = false): array
+    {
+        if (
+            !$force &&
+            !empty($character->talents_data) &&
+            !empty($character->constellations_data) &&
+            $character->details_synced_at
+        ) {
+            return [
+                'success'             => true,
+                'cached'              => true,
+                'character_id'        => $character->id,
+                'name'                => $character->name,
+                'description'         => $character->description,
+                'talents_data'        => $character->talents_data,
+                'constellations_data' => $character->constellations_data,
+                'details_synced_at'   => $character->details_synced_at?->diffForHumans(),
+            ];
+        }
+
+        $endpointId = $this->resolveAmberAvatarEndpointId($character);
+        if (!$endpointId) {
+            throw new \RuntimeException("Avatar ID untuk karakter {$character->name} tidak ditemukan di katalog Project Amber.");
+        }
+
+        $response = Http::timeout(20)
+            ->withHeaders(['User-Agent' => 'Mozilla/5.0 (Windows NT 10.0; Win64; x64)'])
+            ->get("https://gi.yatta.moe/api/v2/{$lang}/avatar/{$endpointId}");
+
+        // Fallback ke 'en' bila karakter sangat baru dan lokal 'id' belum tersedia
+        if (!$response->successful() && $lang !== 'en') {
+            $response = Http::timeout(20)
+                ->withHeaders(['User-Agent' => 'Mozilla/5.0 (Windows NT 10.0; Win64; x64)'])
+                ->get("https://gi.yatta.moe/api/v2/en/avatar/{$endpointId}");
+        }
+
+        if (!$response->successful()) {
+            throw new \RuntimeException("Gagal mengambil detail skill & konstelasi {$character->name} dari server Project Amber (HTTP {$response->status()}).");
+        }
+
+        $data = $response->json()['data'] ?? [];
+        if (empty($data)) {
+            throw new \RuntimeException("Data detail untuk karakter {$character->name} kosong.");
+        }
+
+        $fetter = $data['fetter'] ?? [];
+        $charTitle = $fetter['title'] ?? null;
+        $charDetail = $fetter['detail'] ?? null;
+        $constellationName = $fetter['constellation'] ?? null;
+
+        // 1. Parse Talents (Combat & Passive)
+        $rawTalents = $data['talent'] ?? [];
+        $combatTalents = [];
+        $passiveTalents = [];
+        $passiveIndex = 0;
+
+        foreach ($rawTalents as $key => $t) {
+            $tName = trim($t['name'] ?? '');
+            if (!$tName) {
+                continue;
+            }
+
+            $tType = (int) ($t['type'] ?? 0);
+            $iconName = $t['icon'] ?? '';
+            $iconUrl = $iconName ? "https://gi.yatta.moe/assets/UI/{$iconName}.png" : null;
+            $rawDesc = $t['description'] ?? '';
+            $descHtml = $this->formatGenshinRichText($rawDesc);
+            $descPlain = $this->stripGenshinRichText($rawDesc);
+            $hasPromote = !empty($t['promote']) && is_array($t['promote']);
+
+            if ($tType === 2 || !$hasPromote) {
+                $passiveIndex++;
+                $passiveLabel = match ($passiveIndex) {
+                    1 => 'Ascension 1 (A1)',
+                    2 => 'Ascension 4 (A4)',
+                    default => 'Pasif Utilitas / Eksplorasi',
+                };
+
+                $passiveTalents[] = [
+                    'key'               => (string) $key,
+                    'slot'              => 'passive_' . $passiveIndex,
+                    'type_label'        => $passiveLabel,
+                    'name'              => $tName,
+                    'icon_url'          => $iconUrl,
+                    'description_html'  => $descHtml,
+                    'description_plain' => $descPlain,
+                ];
+            } else {
+                // Combat Talent: NA, ES, Alternate Sprint, EB
+                $keyStr = (string) $key;
+                if ($keyStr === '0' || str_starts_with($iconName, 'Skill_A_')) {
+                    $slot = 'na';
+                    $typeLabel = 'Normal Attack';
+                } elseif ($tType === 1 || str_starts_with($iconName, 'Skill_E_')) {
+                    $slot = 'eb';
+                    $typeLabel = 'Elemental Burst';
+                } elseif ($keyStr === '2' && count($combatTalents) >= 2) {
+                    $slot = 'alt';
+                    $typeLabel = 'Alternate Sprint';
+                } else {
+                    $slot = 'es';
+                    $typeLabel = 'Elemental Skill';
+                }
+
+                $combatTalents[] = [
+                    'key'               => $keyStr,
+                    'slot'              => $slot,
+                    'type_label'        => $typeLabel,
+                    'name'              => $tName,
+                    'icon_url'          => $iconUrl,
+                    'cooldown'          => $t['cooldown'] ?? null,
+                    'energy_cost'       => $t['cost'] ?? null,
+                    'description_html'  => $descHtml,
+                    'description_plain' => $descPlain,
+                    'levels'            => $this->parseTalentPromoteLevels($t['promote'] ?? []),
+                ];
+            }
+        }
+
+        $talentsPayload = [
+            'title'              => $charTitle,
+            'constellation_name' => $constellationName,
+            'combat'             => $combatTalents,
+            'passive'            => $passiveTalents,
+        ];
+
+        // 2. Parse Constellations (C1 - C6)
+        $rawConsts = $data['constellation'] ?? [];
+        $constellationsPayload = [];
+        $cIdx = 0;
+
+        foreach ($rawConsts as $key => $c) {
+            $cName = trim($c['name'] ?? '');
+            if (!$cName) {
+                continue;
+            }
+            $cIdx++;
+            $cLevel = is_numeric($key) ? ((int) $key + 1) : $cIdx;
+            $iconName = $c['icon'] ?? '';
+            $iconUrl = $iconName ? "https://gi.yatta.moe/assets/UI/{$iconName}.png" : null;
+            $rawDesc = $c['description'] ?? '';
+
+            $constellationsPayload[] = [
+                'level'             => $cLevel,
+                'code'              => 'C' . $cLevel,
+                'name'              => $cName,
+                'icon_url'          => $iconUrl,
+                'description_html'  => $this->formatGenshinRichText($rawDesc),
+                'description_plain' => $this->stripGenshinRichText($rawDesc),
+            ];
+        }
+
+        $updatePayload = [
+            'talents_data'        => $talentsPayload,
+            'constellations_data' => $constellationsPayload,
+            'details_synced_at'   => now(),
+        ];
+
+        if ($charDetail && empty($character->description)) {
+            $updatePayload['description'] = $charDetail;
+        }
+
+        $character->update($updatePayload);
+
+        return [
+            'success'             => true,
+            'cached'              => false,
+            'character_id'        => $character->id,
+            'name'                => $character->name,
+            'description'         => $character->description ?: $charDetail,
+            'talents_data'        => $talentsPayload,
+            'constellations_data' => $constellationsPayload,
+            'details_synced_at'   => $character->details_synced_at?->diffForHumans(),
+        ];
+    }
+
+    /**
+     * Sinkronisasi massal detail Skill & Konstelasi untuk karakter di database
+     */
+    public function syncAllCharacterDetails(string $lang = 'id', bool $onlyOwned = false, bool $force = false): array
+    {
+        $query = Character::query();
+
+        if ($onlyOwned) {
+            $query->whereHas('inventoryCharacters');
+        }
+
+        if (!$force) {
+            $query->where(function ($q) {
+                $q->whereNull('talents_data')
+                  ->orWhereNull('constellations_data');
+            });
+        }
+
+        $characters = $query->orderByDesc('rarity')->orderBy('name')->get();
+        $synced = 0;
+        $failed = 0;
+        $errors = [];
+
+        foreach ($characters as $char) {
+            try {
+                $this->syncCharacterDetails($char, $lang, $force);
+                $synced++;
+            } catch (\Throwable $e) {
+                $failed++;
+                $errors[] = "{$char->name}: {$e->getMessage()}";
+            }
+        }
+
+        return [
+            'success' => true,
+            'synced'  => $synced,
+            'failed'  => $failed,
+            'errors'  => array_slice($errors, 0, 5),
+            'message' => "Berhasil menyinkronkan detail Skill & Konstelasi (Bahasa Indonesia) untuk {$synced} karakter!" . ($failed > 0 ? " ({$failed} gagal)" : ''),
+        ];
+    }
+
+    /**
+     * Cari endpoint ID Project Amber untuk karakter (menangani Traveler & karakter tanpa avatar_id)
+     */
+    protected function resolveAmberAvatarEndpointId(Character $character): ?string
+    {
+        $avatarId = $character->avatar_id;
+        $nameLower = strtolower(trim($character->name));
+
+        // Penanganan khusus Traveler / Pengembara
+        if (
+            in_array($nameLower, ['traveler', 'pengembara', 'aether', 'lumine']) ||
+            in_array((int) $avatarId, [10000005, 10000007], true)
+        ) {
+            $elem = strtolower($character->element ?: 'anemo');
+            return "10000005-{$elem}";
+        }
+
+        if ($avatarId && $avatarId > 10000000) {
+            return (string) $avatarId;
+        }
+
+        // Jika belum punya avatar_id, cari dari daftar katalog Project Amber
+        $catalog = Cache::remember('amber_avatar_catalog_en', 3600, function () {
+            $res = Http::timeout(15)
+                ->withHeaders(['User-Agent' => 'Mozilla/5.0 (Windows NT 10.0; Win64; x64)'])
+                ->get('https://gi.yatta.moe/api/v2/en/avatar');
+            return $res->successful() ? ($res->json()['data']['items'] ?? []) : [];
+        });
+
+        $slug = Str::slug($character->name);
+        foreach ($catalog as $id => $item) {
+            $itemName = trim($item['name'] ?? '');
+            if (strtolower($itemName) === $nameLower || Str::slug($itemName) === $slug) {
+                if (is_numeric($id)) {
+                    $character->update(['avatar_id' => (int) $id]);
+                }
+                return (string) $id;
+            }
+        }
+
+        return null;
+    }
+
+    /**
+     * Konversi tag format in-game Genshin (<color=#XXXXXXXX>, \n, LAYOUT, LINK) ke HTML yang rapi dan aman
+     */
+    protected function formatGenshinRichText(?string $raw): string
+    {
+        if (!$raw) {
+            return '';
+        }
+
+        $text = ltrim($raw, '#');
+        $text = str_replace(['{NON_BREAK_SPACE}', "\u{00a0}"], ' ', $text);
+
+        // Hanya ambil {LAYOUT_PC#...} dan hapus {LAYOUT_MOBILE#...} & {LAYOUT_PS#...}
+        $text = preg_replace('/\{LAYOUT_MOBILE#[^}]*\}/i', '', $text);
+        $text = preg_replace('/\{LAYOUT_PS#[^}]*\}/i', '', $text);
+        $text = preg_replace('/\{LAYOUT_PC#([^}]*)\}/i', '$1', $text);
+
+        // Hapus tag {RUBY#...} jika ada
+        $text = preg_replace('/\{RUBY#[^}]*\}/i', '', $text);
+
+        // Konversi {LINK#...}...{/LINK} menggunakan placeholder aman sebelum e()
+        $text = preg_replace('/\{LINK#[^}]*\}/i', '[[LINK_OPEN]]', $text);
+        $text = str_ireplace('{/LINK}', '[[LINK_CLOSE]]', $text);
+
+        // Konversi tag <color=#XXXXXXXX> dan </color> secara independen (tahan terhadap nested tags)
+        $text = preg_replace_callback('/<color=#([0-9A-Fa-f]{6})[0-9A-Fa-f]{0,2}>/i', function ($m) {
+            $hex = strtoupper($m[1]);
+            return "[[COLOR_OPEN_{$hex}]]";
+        }, $text);
+        $text = str_ireplace('</color>', '[[COLOR_CLOSE]]', $text);
+
+        // Konversi tag <i> dan </i> ke placeholder
+        $text = str_ireplace(['<i>', '</i>'], ['[[ITALIC_OPEN]]', '[[ITALIC_CLOSE]]'], $text);
+
+        // Bersihkan sisa tag HTML mentah atau kurung kurawal tak dikenal bila ada
+        $text = strip_tags($text);
+        $text = preg_replace('/\{[A-Za-z0-9_#:]+\}/', '', $text);
+
+        // Escape karakter spesial HTML
+        $text = e($text);
+
+        // Kembalikan placeholder menjadi HTML yang bersih
+        $text = preg_replace(
+            '/\[\[COLOR_OPEN_([0-9A-F]{6})\]\]/',
+            '<span class="gi-rich-color" style="color: #$1; font-weight: 600;">',
+            $text
+        );
+        $text = str_replace('[[COLOR_CLOSE]]', '</span>', $text);
+
+        $text = str_replace(
+            ['[[LINK_OPEN]]', '[[LINK_CLOSE]]'],
+            ['<span class="gi-rich-link" style="color: #fde047; font-weight: 600;">', '</span>'],
+            $text
+        );
+
+        $text = str_replace(
+            ['[[ITALIC_OPEN]]', '[[ITALIC_CLOSE]]'],
+            ['<i class="d-block mt-2" style="color: #94a3b8; font-size: 0.78rem;">', '</i>'],
+            $text
+        );
+
+        // Ubah newline menjadi <br>
+        $text = str_replace(["\\n", "\n"], '<br>', $text);
+
+        return $text;
+    }
+
+    /**
+     * Bersihkan seluruh tag dari teks deskripsi untuk keperluan plain text / prompt AI
+     */
+    protected function stripGenshinRichText(?string $raw): string
+    {
+        if (!$raw) {
+            return '';
+        }
+
+        $text = ltrim($raw, '#');
+        $text = str_replace(['{NON_BREAK_SPACE}', "\u{00a0}"], ' ', $text);
+        $text = preg_replace('/\{LAYOUT_MOBILE#[^}]*\}/i', '', $text);
+        $text = preg_replace('/\{LAYOUT_PS#[^}]*\}/i', '', $text);
+        $text = preg_replace('/\{LAYOUT_PC#([^}]*)\}/i', '$1', $text);
+        $text = preg_replace('/\{RUBY#[^}]*\}/i', '', $text);
+        $text = preg_replace('/\{LINK#[^}]*\}/i', '', $text);
+        $text = str_ireplace('{/LINK}', '', $text);
+        $text = preg_replace('/\{[A-Za-z0-9_#:]+\}/', '', $text);
+        $text = strip_tags($text);
+        $text = str_replace("\\n", "\n", $text);
+
+        return trim($text);
+    }
+
+    /**
+     * Parse tabel atribut multiplier (promote) untuk Lv. 1 s/d Lv. 13
+     */
+    protected function parseTalentPromoteLevels(array $promote): array
+    {
+        $levelsResult = [];
+        $targetLevels = [1, 2, 3, 4, 5, 6, 7, 8, 9, 10, 11, 12, 13];
+
+        foreach ($targetLevels as $lvl) {
+            $lvlData = $promote[(string) $lvl] ?? $promote[$lvl] ?? null;
+            if (!$lvlData) {
+                continue;
+            }
+
+            $descriptions = $lvlData['description'] ?? [];
+            $params = $lvlData['params'] ?? [];
+            $attrs = [];
+
+            foreach ($descriptions as $line) {
+                $line = trim((string) $line);
+                if ($line === '' || !str_contains($line, '|')) {
+                    continue;
+                }
+
+                [$label, $rawExpr] = explode('|', $line, 2);
+                $label = trim(ltrim($label, '#'));
+
+                // Bersihkan tag di dalam label & ekspresi
+                $label = $this->stripGenshinRichText($label);
+                $rawExpr = $this->stripGenshinRichText($rawExpr);
+
+                $formattedVal = preg_replace_callback('/\{param(\d+):([A-Za-z0-9]+)\}/', function ($m) use ($params) {
+                    $idx = ((int) $m[1]) - 1;
+                    $fmt = strtoupper($m[2]);
+                    $val = (float) ($params[$idx] ?? 0);
+
+                    return match ($fmt) {
+                        'F1P' => number_format($val * 100, 1, '.', '') . '%',
+                        'F2P' => number_format($val * 100, 2, '.', '') . '%',
+                        'P'   => round($val * 100) . '%',
+                        'F1'  => number_format($val, 1, '.', ''),
+                        'F2'  => number_format($val, 2, '.', ''),
+                        'I'   => (string) round($val),
+                        default => (string) round($val, 2),
+                    };
+                }, $rawExpr);
+
+                $attrs[] = [
+                    'label' => $label,
+                    'value' => $formattedVal,
+                ];
+            }
+
+            if (!empty($attrs)) {
+                $levelsResult[(string) $lvl] = $attrs;
+            }
+        }
+
+        return $levelsResult;
+    }
 }
 

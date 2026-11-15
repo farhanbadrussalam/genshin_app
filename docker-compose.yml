@@ -24,8 +24,9 @@ services:
       dockerfile: docker/nginx/Dockerfile
     container_name: genshin-nginx
     restart: unless-stopped
+    # Port 8088 pada host (rentang 8773-8972 di-reserve oleh Windows/Hyper-V)
     ports:
-      - "8888:80"
+      - "8088:80"
     volumes:
       # Akses ke media upload publik (kode & asset web beku di dalam image)
       - app_storage:/var/www/public/storage:ro
@@ -39,9 +40,9 @@ services:
     image: mysql:8.0
     container_name: genshin-mysql
     restart: unless-stopped
-    # Port 3406 pada host (karena rentang 3301-3400 di-reserve oleh Windows/Hyper-V)
+    # Port 3307 pada host (rentang 3308-3407 di-reserve oleh Windows/Hyper-V)
     ports:
-      - "3406:3306"
+      - "3307:3306"
     environment:
       MYSQL_DATABASE: genshin_app
       MYSQL_ROOT_PASSWORD: root

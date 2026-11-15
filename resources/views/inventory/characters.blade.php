@@ -292,13 +292,31 @@
                 <span class="inv-element-tag" style="background-color: {{ $elementColor }};">
                   {{ $char?->element }}
                 </span>
-                <span class="inv-const-tag {{ $inv->constellation === 6 ? 'c6-glow' : '' }}">
+                <span class="inv-const-tag {{ $inv->constellation === 6 ? 'c6-glow' : '' }} btn-open-char-details"
+                      style="cursor: pointer;"
+                      title="Klik untuk melihat detail Konstelasi C1-C6 & Skill"
+                      data-character-id="{{ $inv->character_id }}"
+                      data-owned-level="{{ $inv->level }}"
+                      data-owned-max-level="{{ $inv->max_level }}"
+                      data-owned-constellation="{{ $inv->constellation }}"
+                      data-owned-na="{{ $inv->talent_attack }}"
+                      data-owned-es="{{ $inv->talent_skill }}"
+                      data-owned-eb="{{ $inv->talent_burst }}">
                   C{{ $inv->constellation }}
                 </span>
               </div>
 
               {{-- Avatar & Level Overlay --}}
-              <div class="inv-avatar-box">
+              <div class="inv-avatar-box btn-open-char-details"
+                   style="cursor: pointer;"
+                   title="Klik untuk melihat Detail Skill & Konstelasi {{ $char?->name }}"
+                   data-character-id="{{ $inv->character_id }}"
+                   data-owned-level="{{ $inv->level }}"
+                   data-owned-max-level="{{ $inv->max_level }}"
+                   data-owned-constellation="{{ $inv->constellation }}"
+                   data-owned-na="{{ $inv->talent_attack }}"
+                   data-owned-es="{{ $inv->talent_skill }}"
+                   data-owned-eb="{{ $inv->talent_burst }}">
                 @if($char?->icon_url)
                   <img src="{{ $char->icon_url }}" 
                        alt="{{ $char->name }}" 
@@ -337,7 +355,16 @@
                 </div>
 
                 {{-- Talent Bar --}}
-                <div class="talent-display mb-2">
+                <div class="talent-display mb-2 btn-open-char-details"
+                     style="cursor: pointer;"
+                     title="Klik untuk melihat rincian Skill & Multiplier sesuai level talentmu"
+                     data-character-id="{{ $inv->character_id }}"
+                     data-owned-level="{{ $inv->level }}"
+                     data-owned-max-level="{{ $inv->max_level }}"
+                     data-owned-constellation="{{ $inv->constellation }}"
+                     data-owned-na="{{ $inv->talent_attack }}"
+                     data-owned-es="{{ $inv->talent_skill }}"
+                     data-owned-eb="{{ $inv->talent_burst }}">
                   <div class="talent-item {{ $inv->talent_attack >= 10 ? 'crowned' : '' }}" title="Normal Attack: Lv. {{ $inv->talent_attack }}">
                     <span class="talent-type">NA</span>
                     <span class="talent-lvl">{{ $inv->talent_attack }}</span>
@@ -531,6 +558,19 @@
                     })->values(),
                   ];
                 @endphp
+                <button type="button"
+                        class="btn-action btn-open-char-details"
+                        style="background: rgba(251, 191, 36, 0.16); border-color: rgba(251, 191, 36, 0.45); color: #fbbf24;"
+                        title="Lihat Detail Skill & Konstelasi (Bahasa Indonesia)"
+                        data-character-id="{{ $inv->character_id }}"
+                        data-owned-level="{{ $inv->level }}"
+                        data-owned-max-level="{{ $inv->max_level }}"
+                        data-owned-constellation="{{ $inv->constellation }}"
+                        data-owned-na="{{ $inv->talent_attack }}"
+                        data-owned-es="{{ $inv->talent_skill }}"
+                        data-owned-eb="{{ $inv->talent_burst }}">
+                  <i class="bi bi-stars me-1"></i>Skill
+                </button>
                 <button type="button" 
                         class="btn-action view-gear btn-view-gear" 
                         title="Lihat Detail Build & Artefak"
@@ -1164,4 +1204,5 @@ document.addEventListener('DOMContentLoaded', function () {
 });
 </script>
 @endpush
+@include('partials.character-detail-modal')
 @endsection

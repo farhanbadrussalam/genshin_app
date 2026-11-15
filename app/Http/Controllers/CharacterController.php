@@ -158,4 +158,63 @@ class CharacterController extends Controller
             return redirect()->back()->with('error', 'Gagal sinkronisasi master karakter: ' . $e->getMessage());
         }
     }
+
+    /**
+     * Ambil detail Skill (Talents) & Konstelasi (C1-C6) satu karakter dalam Bahasa Indonesia (Opsi A: DB + Lazy Sync)
+     */
+    public function details(Request $request, Character $character, \App\Services\EnkaNetworkService $enkaService): JsonResponse
+    {
+        $force = $request->boolean('refresh', false);
+        $lang = $request->input('lang', 'id');
+
+        try {
+            $details = $enkaService->syncCharacterDetails($character, $lang, $force);
+
+            return response()->json([
+                'success'   => true,
+                'cached'    => $details['cached'] ?? false,
+                'character' => [
+                    'id'                  => $character->id,
+                    'avatar_id'           => $character->avatar_id,
+                    'name'                => $character->name,
+                    'element'             => $character->element,
+                    'element_color'       => $character->element_color,
+                    'weapon_type'         => $character->weapon_type,
+                    'rarity'              => $character->rarity,
+                    'region'              => $character->region,
+                    'icon_url'            => $character->icon_url,
+                    'description'         => $details['description'] ?? $character->description,
+                    'talents_data'        => $details['talents_data'] ?? [],
+                    'constellations_data' => $details['constellations_data'] ?? [],
+                    'details_synced_at'   => $details['details_synced_at'] ?? null,
+                ],
+            ]);
+        } catch (\Throwable $e) {
+            return response()->json([
+                'success' => false,
+                'message' => $e->getMessage(),
+            ], 400);
+        }
+    }
+
+    /**
+     * Sinkronisasi massal detail Skill & Konstelasi (Bahasa Indonesia) ke database lokal
+     */
+    public function syncDetailsBatch(Request $request, \App\Services\EnkaNetworkService $enkaService): JsonResponse
+    {
+        $onlyOwned = $request->boolean('only_owned', false);
+        $force = $request->boolean('force', false);
+
+        try {
+            set_time_limit(180);
+            $result = $enkaService->syncAllCharacterDetails('id', $onlyOwned, $force);
+
+            return response()->json($result);
+        } catch (\Throwable $e) {
+            return response()->json([
+                'success' => false,
+                'message' => 'Gagal menyinkronkan detail skill & konstelasi: ' . $e->getMessage(),
+            ], 400);
+        }
+    }
 }

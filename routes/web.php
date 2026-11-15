@@ -60,6 +60,8 @@ Route::resource('family', familyController::class);
 Route::post('material/sync-all', [materialController::class, 'syncAll'])->name('material.sync-all');
 Route::resource('material', materialController::class);
 Route::post('character/sync-all', [CharacterController::class, 'syncAll'])->name('character.sync-all');
+Route::post('character/sync-details-batch', [CharacterController::class, 'syncDetailsBatch'])->name('character.sync-details-batch');
+Route::get('character/{character}/details', [CharacterController::class, 'details'])->name('character.details');
 Route::resource('character', CharacterController::class);
 Route::get('api/characters', [CharacterController::class, 'apiList'])->name('character.api');
 Route::post('weapon/sync-all', [\App\Http\Controllers\WeaponController::class, 'syncAll'])->name('weapon.sync-all');

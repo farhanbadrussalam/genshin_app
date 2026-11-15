@@ -160,6 +160,13 @@
 
             {{-- Action Buttons Top Right --}}
             <div class="char-actions">
+              <button type="button"
+                      class="char-action-btn btn-open-char-details"
+                      style="background: rgba(251, 191, 36, 0.2); border-color: rgba(251, 191, 36, 0.5); color: #fbbf24;"
+                      title="Lihat Detail Skill & Konstelasi (Bahasa Indonesia)"
+                      data-character-id="{{ $character->id }}">
+                <i class="bi bi-journal-richtext"></i>
+              </button>
               <button class="char-action-btn edit" 
                       title="Edit Karakter"
                       data-bs-toggle="modal" 
@@ -183,7 +190,7 @@
             </div>
 
             {{-- Character Image Box --}}
-            <div class="char-avatar-wrapper">
+            <div class="char-avatar-wrapper btn-open-char-details" style="cursor: pointer;" data-character-id="{{ $character->id }}" title="Klik untuk melihat Detail Skill & Konstelasi {{ $character->name }}">
               @if($character->icon_url)
                 <img src="{{ $character->icon_url }}" 
                      alt="{{ $character->name }}" 
@@ -213,12 +220,18 @@
                 @endfor
               </div>
               <h3 class="char-name" title="{{ $character->name }}">{{ $character->name }}</h3>
-              <div class="char-meta">
+              <div class="char-meta mb-2">
                 <span class="meta-tag">{{ $character->weapon_type }}</span>
                 @if($character->region)
                   <span class="meta-tag region">{{ $character->region }}</span>
                 @endif
               </div>
+              <button type="button"
+                      class="btn btn-sm w-100 btn-open-char-details"
+                      style="background: rgba(251, 191, 36, 0.12); border: 1px solid rgba(251, 191, 36, 0.35); color: #fbbf24; font-size: 0.72rem; font-weight: 600; border-radius: 6px; padding: 3px 8px;"
+                      data-character-id="{{ $character->id }}">
+                <i class="bi bi-stars me-1"></i>Skill & Konstelasi
+              </button>
             </div>
           </div>
         </div>
@@ -433,6 +446,8 @@
     </div>
   </div>
 </div>
+
+@include('partials.character-detail-modal')
 
 @push('scripts')
 <script>
