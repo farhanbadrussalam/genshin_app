@@ -5,6 +5,7 @@ namespace App\Models;
 use Illuminate\Database\Eloquent\Builder;
 use Illuminate\Database\Eloquent\Factories\HasFactory;
 use Illuminate\Database\Eloquent\Model;
+use Illuminate\Encryption\Encrypter;
 use Illuminate\Support\Facades\Crypt;
 use Illuminate\Contracts\Encryption\DecryptException;
 
@@ -74,65 +75,157 @@ class GameAccount extends Model
     }
 
     /**
-     * Mutator & Accessor untuk ltuid_v2 (Terenkripsi di database)
+     * Kunci enkripsi konsisten lintas environment (Lokal, Docker, & Cloud/Vercel)
+     * agar cookie tidak gagal didekripsi saat berpindah environment dengan APP_KEY berbeda.
      */
-    public function setLtuidV2Attribute($value): void
+    protected const COOKIE_CONSISTENT_KEY = 'Xua6e0kqLQJDp5TU8bo0gmGramB4IF7SDCRERcGsSAY=';
+
+    protected static ?Encrypter $cookieEncrypter = null;
+
+    protected static function getCookieEncrypter(): Encrypter
     {
-        if (empty($value)) {
-            $this->attributes['ltuid_v2'] = null;
-            return;
+        if (self::$cookieEncrypter === null) {
+            $rawKey = env('HOYOLAB_COOKIE_KEY', self::COOKIE_CONSISTENT_KEY);
+            if (str_starts_with($rawKey, 'base64:')) {
+                $rawKey = substr($rawKey, 7);
+            }
+            $decodedKey = base64_decode($rawKey, true);
+            if ($decodedKey === false || strlen($decodedKey) !== 32) {
+                $decodedKey = base64_decode(self::COOKIE_CONSISTENT_KEY, true);
+            }
+            self::$cookieEncrypter = new Encrypter($decodedKey, 'AES-256-CBC');
         }
 
-        try {
-            Crypt::decryptString($value);
-            $this->attributes['ltuid_v2'] = $value;
-        } catch (\Throwable $e) {
-            $this->attributes['ltuid_v2'] = Crypt::encryptString(trim((string)$value));
-        }
+        return self::$cookieEncrypter;
     }
 
-    public function getLtuidV2Attribute($value): ?string
+    /**
+     * Deteksi apakah string merupakan payload ciphertext Laravel (base64 JSON {iv, value, mac})
+     */
+    public static function isLaravelEncryptedPayload(?string $value): bool
     {
-        if (empty($value)) {
-            return null;
+        if (empty($value) || !is_string($value)) {
+            return false;
         }
 
+        $trimmed = trim($value);
+        if (!str_starts_with($trimmed, 'eyJpdiI6')) {
+            return false;
+        }
+
+        $decoded = base64_decode($trimmed, true);
+        if ($decoded === false) {
+            return false;
+        }
+
+        $payload = json_decode($decoded, true);
+        return is_array($payload) && isset($payload['iv'], $payload['value'], $payload['mac']);
+    }
+
+    /**
+     * Dekripsi satu lapis menggunakan Dedicated Encrypter maupun APP_KEY aktif
+     */
+    protected static function decryptSingleLayer(string $payload): ?string
+    {
+        // 1. Coba dengan Dedicated Consistent Key terlebih dahulu
         try {
-            return Crypt::decryptString($value);
+            return self::getCookieEncrypter()->decryptString($payload);
         } catch (\Throwable $e) {
-            return (string)$value;
+            // Lanjut ke fallback APP_KEY
+        }
+
+        // 2. Fallback ke Crypt bawaan Laravel (config('app.key'))
+        try {
+            return Crypt::decryptString($payload);
+        } catch (\Throwable $e) {
+            return null;
         }
     }
 
     /**
-     * Mutator & Accessor untuk ltoken_v2 (Terenkripsi di database)
+     * Dekripsi nilai cookie hingga mendapatkan plaintext asli (mendukung unwrap bila sempat terkena double-encryption).
+     * Mengembalikan null jika payload terenkripsi gagal dibuka oleh semua kunci (agar ciphertext 'eyJpdiI6...' tidak pernah bocor ke UI/API).
      */
-    public function setLtokenV2Attribute($value): void
+    protected static function decryptCookieValue(?string $value): ?string
     {
-        if (empty($value)) {
-            $this->attributes['ltoken_v2'] = null;
+        if ($value === null || trim($value) === '') {
+            return null;
+        }
+
+        $current = trim($value);
+        $maxLayers = 5;
+        $layer = 0;
+
+        while (self::isLaravelEncryptedPayload($current) && $layer < $maxLayers) {
+            $decrypted = self::decryptSingleLayer($current);
+            if ($decrypted === null) {
+                // Gagal mendekripsi payload terenkripsi: jangan pernah bocorkan string 'eyJpdiI6...' ke form/API
+                return null;
+            }
+            $current = trim($decrypted);
+            $layer++;
+        }
+
+        // Proteksi akhir: jika masih tampak seperti payload terenkripsi setelah batas layer, kembalikan null
+        if (self::isLaravelEncryptedPayload($current)) {
+            return null;
+        }
+
+        return $current !== '' ? $current : null;
+    }
+
+    /**
+     * Enkripsi plaintext cookie tepat 1 lapis menggunakan kunci yang konsisten.
+     */
+    protected static function encryptCookieAttribute(string $attributeName, $inputValue, array &$attributes): void
+    {
+        if ($inputValue === null || trim((string) $inputValue) === '') {
+            $attributes[$attributeName] = null;
             return;
         }
 
-        try {
-            Crypt::decryptString($value);
-            $this->attributes['ltoken_v2'] = $value;
-        } catch (\Throwable $e) {
-            $this->attributes['ltoken_v2'] = Crypt::encryptString(trim((string)$value));
+        $rawInput = trim((string) $inputValue);
+
+        // Jika input yang masuk berupa ciphertext 'eyJpdiI6...', coba buka ke plaintext dulu
+        if (self::isLaravelEncryptedPayload($rawInput)) {
+            $plaintext = self::decryptCookieValue($rawInput);
+
+            if ($plaintext === null) {
+                // Input adalah ciphertext yang gagal didekripsi (misal kiriman balik dari form yang sempat tercemar).
+                // JANGAN timpa nilai lama di database dan JANGAN melakukan double-encryption!
+                return;
+            }
+
+            $rawInput = $plaintext;
         }
+
+        $attributes[$attributeName] = self::getCookieEncrypter()->encryptString($rawInput);
+    }
+
+    /**
+     * Mutator & Accessor untuk ltuid_v2 (Terenkripsi konsisten di database)
+     */
+    public function setLtuidV2Attribute($value): void
+    {
+        self::encryptCookieAttribute('ltuid_v2', $value, $this->attributes);
+    }
+
+    public function getLtuidV2Attribute($value): ?string
+    {
+        return self::decryptCookieValue($value);
+    }
+
+    /**
+     * Mutator & Accessor untuk ltoken_v2 (Terenkripsi konsisten di database)
+     */
+    public function setLtokenV2Attribute($value): void
+    {
+        self::encryptCookieAttribute('ltoken_v2', $value, $this->attributes);
     }
 
     public function getLtokenV2Attribute($value): ?string
     {
-        if (empty($value)) {
-            return null;
-        }
-
-        try {
-            return Crypt::decryptString($value);
-        } catch (\Throwable $e) {
-            return (string)$value;
-        }
+        return self::decryptCookieValue($value);
     }
 
     /**
