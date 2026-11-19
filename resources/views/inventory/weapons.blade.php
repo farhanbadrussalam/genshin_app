@@ -285,14 +285,30 @@
 
                                     {{-- Equipped Status --}}
                                     @if ($equipped)
-                                        <div class="equipped-badge mb-1" title="Digunakan oleh {{ $equipped->name }}">
+                                        <div class="equipped-badge mb-2" title="Digunakan oleh {{ $equipped->name }}">
                                             <i class="bi bi-person-fill me-1 text-gold"></i>
                                             <span>Dipakai: <strong>{{ $equipped->name }}</strong></span>
                                         </div>
                                     @else
-                                        <div class="equipped-badge free mb-1">
+                                        <div class="equipped-badge free mb-2">
                                             <i class="bi bi-box-arrow-in-down me-1"></i>
                                             <span>Tersimpan di Tas</span>
+                                        </div>
+                                    @endif
+
+                                    {{-- Passive Skill & Description Box --}}
+                                    @if ($w?->passive_name || $w?->passive_desc)
+                                        <div class="text-start p-2 rounded" style="background: rgba(10, 14, 24, 0.72); border: 1px solid rgba(251, 191, 36, 0.22); font-size: 0.72rem;">
+                                            @if ($w?->passive_name)
+                                                <div class="fw-bold mb-1 text-truncate" style="color: #fbbf24;" title="{{ $w->passive_name }}">
+                                                    <i class="bi bi-magic me-1"></i>{{ $w->passive_name }}
+                                                </div>
+                                            @endif
+                                            @if ($w?->passive_desc)
+                                                <div style="color: #cbd5e1; line-height: 1.45; max-height: 72px; overflow-y: auto; padding-right: 4px; scrollbar-width: thin;">
+                                                    {{ $w->passive_desc }}
+                                                </div>
+                                            @endif
                                         </div>
                                     @endif
                                 </div>

@@ -37,7 +37,11 @@
                     <span class="label">★ 4</span>
                     <span class="val">{{ $stats['star4'] }}</span>
                 </div>
-                <button type="button" class="btn-genshin btn-genshin-sm ms-2"
+                <button type="button" class="btn-genshin btn-genshin-sm ms-2" id="btnSyncAllWeaponDetails"
+                    style="background: linear-gradient(135deg, rgba(56, 189, 248, 0.18), rgba(139, 92, 246, 0.18)); border-color: rgba(56, 189, 248, 0.5); color: #7dd3fc;">
+                    <i class="bi bi-stars me-1 text-warning"></i>Sync Deskripsi & Pasif Senjata
+                </button>
+                <button type="button" class="btn-genshin btn-genshin-sm"
                     style="background: linear-gradient(135deg, rgba(234, 179, 8, 0.15), rgba(249, 115, 22, 0.15)); border-color: rgba(234, 179, 8, 0.5);"
                     data-bs-toggle="modal" data-bs-target="#modalSyncMasterWeapons">
                     <i class="bi bi-cloud-arrow-down-fill me-1 text-warning"></i>Sync Database Senjata
@@ -178,11 +182,19 @@
                                     </div>
                                 @endif
 
-                                {{-- Passive Skill Name --}}
-                                @if ($w->passive_name)
-                                    <div class="equipped-badge mb-1" title="{{ $w->passive_desc }}">
-                                        <i class="bi bi-magic me-1 text-gold"></i>
-                                        <span>{{ $w->passive_name }}</span>
+                                {{-- Passive Skill Name & Description --}}
+                                @if ($w->passive_name || $w->passive_desc)
+                                    <div class="text-start p-2 rounded mb-1" style="background: rgba(10, 14, 24, 0.72); border: 1px solid rgba(251, 191, 36, 0.22); font-size: 0.72rem;">
+                                        @if ($w->passive_name)
+                                            <div class="fw-bold mb-1 text-truncate" style="color: #fbbf24;" title="{{ $w->passive_name }}">
+                                                <i class="bi bi-magic me-1"></i>{{ $w->passive_name }}
+                                            </div>
+                                        @endif
+                                        @if ($w->passive_desc)
+                                            <div style="color: #cbd5e1; line-height: 1.45; max-height: 75px; overflow-y: auto; padding-right: 4px; scrollbar-width: thin;">
+                                                {{ $w->passive_desc }}
+                                            </div>
+                                        @endif
                                     </div>
                                 @else
                                     <div class="equipped-badge free mb-1">
@@ -519,6 +531,81 @@
                             btn.querySelector('.btn-text')?.classList.add('d-none');
                             btn.querySelector('.btn-loading')?.classList.remove('d-none');
                         }
+                    });
+                }
+
+                // Sync Deskripsi & Pasif Senjata (Bahasa Indonesia)
+                const btnSyncWepDetails = document.getElementById('btnSyncAllWeaponDetails');
+                if (btnSyncWepDetails) {
+                    btnSyncWepDetails.addEventListener('click', function () {
+                        Swal.fire({
+                            title: 'Sync Deskripsi & Pasif Senjata',
+                            html: `
+                              <div class="text-start small" style="color: #cbd5e1;">
+                                <p class="mb-2">Tarik nama efek pasif, deskripsi pasif (R1–R5) berbahasa Indonesia, dan substat dari Project Amber ke database lokal:</p>
+                                <div class="form-check mb-2">
+                                  <input class="form-check-input" type="radio" name="syncWepMode" id="syncWepMissing" value="missing" checked>
+                                  <label class="form-check-label text-white" for="syncWepMissing">
+                                    <strong>Hanya Senjata yang Belum Punya Deskripsi</strong> (Cepat)
+                                  </label>
+                                </div>
+                                <div class="form-check mb-2">
+                                  <input class="form-check-input" type="radio" name="syncWepMode" id="syncWepOwned" value="force_owned">
+                                  <label class="form-check-label text-warning" for="syncWepOwned">
+                                    <strong>Perbarui Semua Senjata di Inventoriku (Bahasa Indonesia)</strong>
+                                  </label>
+                                </div>
+                                <div class="form-check">
+                                  <input class="form-check-input" type="radio" name="syncWepMode" id="syncWepAll" value="force_all">
+                                  <label class="form-check-label text-info" for="syncWepAll">
+                                    <strong>Perbarui Seluruh Katalog Master Senjata</strong> (Semua 255 Senjata)
+                                  </label>
+                                </div>
+                              </div>
+                            `,
+                            icon: 'question',
+                            showCancelButton: true,
+                            confirmButtonText: 'Mulai Sinkronisasi',
+                            cancelButtonText: 'Batal',
+                            confirmButtonColor: '#d97706',
+                            background: '#161926',
+                            color: '#f3f4f6'
+                        }).then((res) => {
+                            if (!res.isConfirmed) return;
+                            const mode = document.querySelector('input[name="syncWepMode"]:checked')?.value || 'missing';
+                            const force = (mode === 'force_owned' || mode === 'force_all');
+                            const onlyOwned = (mode === 'force_owned');
+
+                            btnSyncWepDetails.disabled = true;
+                            const origHtml = btnSyncWepDetails.innerHTML;
+                            btnSyncWepDetails.innerHTML = `<span class="spinner-border spinner-border-sm me-1"></span>Menyinkronkan...`;
+
+                            fetch('{{ route("weapon.sync-details-batch") }}', {
+                                method: 'POST',
+                                headers: {
+                                    'Content-Type': 'application/json',
+                                    'Accept': 'application/json',
+                                    'X-CSRF-TOKEN': '{{ csrf_token() }}'
+                                },
+                                body: JSON.stringify({ force: force, only_owned: onlyOwned })
+                            })
+                            .then(r => r.json())
+                            .then(data => {
+                                if (data.success) {
+                                    Swal.fire('Berhasil!', data.message || 'Sinkronisasi deskripsi senjata selesai.', 'success')
+                                        .then(() => window.location.reload());
+                                } else {
+                                    Swal.fire('Gagal', data.message || 'Terjadi kesalahan saat sinkronisasi.', 'error');
+                                }
+                            })
+                            .catch(() => {
+                                Swal.fire('Error', 'Gagal menghubungi server.', 'error');
+                            })
+                            .finally(() => {
+                                btnSyncWepDetails.disabled = false;
+                                btnSyncWepDetails.innerHTML = origHtml;
+                            });
+                        });
                     });
                 }
             });

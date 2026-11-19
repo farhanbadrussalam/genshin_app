@@ -201,27 +201,82 @@ class GeminiExportService
 
                 $totalArtifactsCV += $charTotalCV;
 
+                // Susun data Skill & Multiplier sesuai level talent karakter saat ini
+                $talentsRaw = $char->talents_data ?? [];
+                $combatSkillsExport = [];
+                foreach ($talentsRaw['combat'] ?? [] as $ct) {
+                    $slot = $ct['slot'] ?? '';
+                    $curLvl = match ($slot) {
+                        'na' => (int) $invChar->talent_attack,
+                        'es' => (int) $invChar->talent_skill,
+                        'eb' => (int) $invChar->talent_burst,
+                        default => 1,
+                    };
+                    $lvlAttrs = $ct['levels'][(string) $curLvl] ?? ($ct['levels']['10'] ?? ($ct['levels']['1'] ?? []));
+                    $combatSkillsExport[] = [
+                        'slot'        => $slot,
+                        'type_label'  => $ct['type_label'] ?? 'Combat Skill',
+                        'name'        => $ct['name'] ?? '',
+                        'level'       => $curLvl,
+                        'cooldown'    => $ct['cooldown'] ?? null,
+                        'energy_cost' => $ct['energy_cost'] ?? null,
+                        'description' => $ct['description_plain'] ?? '',
+                        'multipliers' => $lvlAttrs,
+                    ];
+                }
+
+                $passiveSkillsExport = [];
+                foreach ($talentsRaw['passive'] ?? [] as $pt) {
+                    $passiveSkillsExport[] = [
+                        'type_label'  => $pt['type_label'] ?? 'Pasif',
+                        'name'        => $pt['name'] ?? '',
+                        'description' => $pt['description_plain'] ?? '',
+                    ];
+                }
+
+                // Susun Konstelasi yang sudah terbuka (C1 s/d C{constellation})
+                $unlockedConstellations = [];
+                $ownedConstLvl = (int) $invChar->constellation;
+                foreach ($char->constellations_data ?? [] as $cd) {
+                    $cLvl = (int) ($cd['level'] ?? 0);
+                    if ($cLvl > 0 && $cLvl <= $ownedConstLvl) {
+                        $unlockedConstellations[] = [
+                            'code'        => $cd['code'] ?? ('C' . $cLvl),
+                            'name'        => $cd['name'] ?? '',
+                            'description' => $cd['description_plain'] ?? '',
+                        ];
+                    }
+                }
+
                 $charactersData[] = [
-                    'name'                => $char->name,
-                    'element'             => $char->element,
-                    'weapon_type'         => $char->weapon_type,
-                    'rarity'              => (int) $char->rarity,
-                    'region'              => $char->region,
-                    'investment'          => [
+                    'name'                    => $char->name,
+                    'element'                 => $char->element,
+                    'weapon_type'             => $char->weapon_type,
+                    'rarity'                  => (int) $char->rarity,
+                    'region'                  => $char->region,
+                    'description'             => $char->description ?? '',
+                    'title'                   => $talentsRaw['title'] ?? '',
+                    'constellation_name'      => $talentsRaw['constellation_name'] ?? '',
+                    'investment'              => [
                         'level'           => (int) $invChar->level,
                         'max_level'       => $invChar->max_level,
                         'ascension'       => (int) $invChar->ascension,
-                        'constellation'   => (int) $invChar->constellation,
+                        'constellation'   => $ownedConstLvl,
                         'talents'         => [
                             'normal_attack'    => (int) $invChar->talent_attack,
                             'elemental_skill'  => (int) $invChar->talent_skill,
                             'elemental_burst'  => (int) $invChar->talent_burst,
                         ],
                     ],
-                    'equipped_weapon'     => $equippedWeaponData,
-                    'equipped_artifacts'  => $equippedArtifacts,
-                    'active_set_bonuses'  => $activeSetBonuses,
-                    'total_artifact_cv'   => round($charTotalCV, 1),
+                    'skills_and_talents'      => [
+                        'combat'  => $combatSkillsExport,
+                        'passive' => $passiveSkillsExport,
+                    ],
+                    'unlocked_constellations' => $unlockedConstellations,
+                    'equipped_weapon'         => $equippedWeaponData,
+                    'equipped_artifacts'      => $equippedArtifacts,
+                    'active_set_bonuses'      => $activeSetBonuses,
+                    'total_artifact_cv'       => round($charTotalCV, 1),
                 ];
             }
         }
@@ -394,26 +449,77 @@ class GeminiExportService
                 $weaponStr = $w ? "{$w['name']} (Lv. {$w['level']}, R{$w['refinement']})" : "Tidak ada senjata";
 
                 $md[] = "### ✦ {$c['name']} ({$c['element']} - {$c['weapon_type']}) ★{$c['rarity']}";
-                $md[] = "- **Level / Konstelasi:** Lv. {$inv['level']}/{$inv['max_level']} | **C{$inv['constellation']}**";
+                if (!empty($c['description'])) {
+                    $md[] = "> *{$c['description']}*";
+                }
+                $md[] = "- **Level / Konstelasi:** Lv. {$inv['level']}/{$inv['max_level']} | **C{$inv['constellation']}**" . (!empty($c['constellation_name']) ? " (*Rasi Bintang: {$c['constellation_name']}*)" : "");
                 $md[] = "- **Talenta:** {$talents}";
                 $md[] = "- **Senjata Terpasang:** {$weaponStr}";
-                if ($w && !empty($w['sub_stat_type'])) {
-                    $md[] = "  - *Substat Senjata:* {$w['sub_stat_type']} ({$w['sub_stat_value']}) | Base ATK: {$w['base_atk']}";
+                if ($w) {
+                    if (!empty($w['sub_stat_type'])) {
+                        $md[] = "  - *Substat Senjata:* {$w['sub_stat_type']} ({$w['sub_stat_value']}) | Base ATK: {$w['base_atk']}";
+                    }
+                    if (!empty($w['passive_name']) || !empty($w['passive_desc'])) {
+                        $pName = $w['passive_name'] ?: 'Efek Pasif';
+                        $md[] = "  - *Pasif Senjata ({$pName}):* {$w['passive_desc']}";
+                    }
                 }
 
-                // Set bonus aktif
+                // Set bonus aktif beserta deskripsi efeknya
                 if (!empty($c['active_set_bonuses'])) {
                     $setList = array_map(fn($s) => "{$s['set_name']} ({$s['pieces']}-Piece)", $c['active_set_bonuses']);
                     $md[] = "- **Bonus Set Artefak:** " . implode(', ', $setList);
+                    foreach ($c['active_set_bonuses'] as $sb) {
+                        if (!empty($sb['bonus_2pc'])) {
+                            $md[] = "  - *{$sb['set_name']} (2-Piece):* {$sb['bonus_2pc']}";
+                        }
+                        if (($sb['pieces'] ?? 0) >= 4 && !empty($sb['bonus_4pc'])) {
+                            $md[] = "  - *{$sb['set_name']} (4-Piece):* {$sb['bonus_4pc']}";
+                        }
+                    }
                 } else {
                     $md[] = "- **Bonus Set Artefak:** Rainbow / Belum ada set bonus lengkap";
                 }
 
                 $md[] = "- **Total Artifact Crit Value (CV):** {$c['total_artifact_cv']} CV";
 
+                // Detail Konstelasi yang sudah terbuka (C1 - C{n})
+                if (!empty($c['unlocked_constellations'])) {
+                    $md[] = "#### 🌟 Efek Konstelasi yang Aktif (C1 – C{$inv['constellation']}):";
+                    foreach ($c['unlocked_constellations'] as $uc) {
+                        $ucDesc = str_replace("\n", " ", trim($uc['description'] ?? ''));
+                        $md[] = "- **[{$uc['code']}] {$uc['name']}:** {$ucDesc}";
+                    }
+                }
+
+                // Detail Skill & Talenta Karakter
+                if (!empty($c['skills_and_talents']['combat']) || !empty($c['skills_and_talents']['passive'])) {
+                    $md[] = "#### ⚡ Detail Skill, Talenta & Multiplier Aktif:";
+                    foreach ($c['skills_and_talents']['combat'] ?? [] as $ct) {
+                        $ctDesc = str_replace("\n", " ", trim($ct['description'] ?? ''));
+                        $metaExtra = [];
+                        if (!empty($ct['cooldown'])) {
+                            $metaExtra[] = "CD: {$ct['cooldown']}d";
+                        }
+                        if (!empty($ct['energy_cost'])) {
+                            $metaExtra[] = "Energy: {$ct['energy_cost']}";
+                        }
+                        $metaStr = !empty($metaExtra) ? ' [' . implode(', ', $metaExtra) . ']' : '';
+                        $md[] = "- **[{$ct['type_label']} - Lv. {$ct['level']}] {$ct['name']}{$metaStr}:** {$ctDesc}";
+                        if (!empty($ct['multipliers'])) {
+                            $multPairs = array_map(fn($m) => "{$m['label']}: {$m['value']}", array_slice($ct['multipliers'], 0, 8));
+                            $md[] = "  - *Multiplier (Lv. {$ct['level']}):* " . implode(' | ', $multPairs);
+                        }
+                    }
+                    foreach ($c['skills_and_talents']['passive'] ?? [] as $pt) {
+                        $ptDesc = str_replace("\n", " ", trim($pt['description'] ?? ''));
+                        $md[] = "- **[{$pt['type_label']}] {$pt['name']}:** {$ptDesc}";
+                    }
+                }
+
                 // Detail 5 slot artefak
                 if (!empty($c['equipped_artifacts'])) {
-                    $md[] = "#### Rincian Artefak Terpasang:";
+                    $md[] = "#### 💎 Rincian Artefak Terpasang:";
                     $md[] = "| Slot | Set Artefak | Level | Main Stat | Substats | CV | Quality |";
                     $md[] = "| :--- | :--- | :---: | :--- | :--- | :---: | :---: |";
 
@@ -434,11 +540,14 @@ class GeminiExportService
         $freeWeapons = array_filter($data['weapons_inventory'], fn($w) => !$w['is_equipped']);
         if (!empty($freeWeapons)) {
             $md[] = "## 🗡️ Senjata Cadangan di Inventory (Belum Terpasang)";
-            $md[] = "| Nama Senjata | Rarity | Tipe | Level | Refinement | Substat |";
-            $md[] = "| :--- | :---: | :--- | :---: | :---: | :--- |";
+            $md[] = "| Nama Senjata | Rarity | Tipe | Level | Refinement | Substat | Efek Pasif Senjata |";
+            $md[] = "| :--- | :---: | :--- | :---: | :---: | :--- | :--- |";
 
             foreach (array_slice($freeWeapons, 0, 30) as $fw) {
-                $md[] = "| {$fw['name']} | {$fw['rarity']}★ | {$fw['type']} | Lv. {$fw['level']} | R{$fw['refinement']} | {$fw['sub_stat_type']} ({$fw['sub_stat_value']}) |";
+                $pInfo = !empty($fw['passive_name'])
+                    ? "**{$fw['passive_name']}**: " . str_replace(["\n", "|"], [" ", "/"], $fw['passive_desc'] ?? '')
+                    : '-';
+                $md[] = "| {$fw['name']} | {$fw['rarity']}★ | {$fw['type']} | Lv. {$fw['level']} | R{$fw['refinement']} | {$fw['sub_stat_type']} ({$fw['sub_stat_value']}) | {$pInfo} |";
             }
             $md[] = "";
         }

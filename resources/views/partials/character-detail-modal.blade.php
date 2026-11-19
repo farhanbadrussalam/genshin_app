@@ -246,6 +246,7 @@
     color: #e2e8f0;
     font-size: 0.8rem;
     line-height: 1.55;
+    min-height: 200px;
     max-height: 200px;
     overflow-y: auto;
     padding: 0.55rem 0.65rem;
@@ -257,6 +258,7 @@
   }
 
   .cd-skill-desc.passive-desc {
+    min-height: 130px;
     max-height: 150px;
   }
 

@@ -37,7 +37,10 @@
         <span class="label">★ 4</span>
         <span class="val">{{ $stats['star4'] }}</span>
       </div>
-      <button type="button" class="btn-genshin btn-genshin-sm ms-2" style="background: linear-gradient(135deg, rgba(234, 179, 8, 0.15), rgba(249, 115, 22, 0.15)); border-color: rgba(234, 179, 8, 0.5);" data-bs-toggle="modal" data-bs-target="#modalSyncMasterCharacters">
+      <button type="button" class="btn-genshin btn-genshin-sm ms-2" id="btnSyncAllSkillsBatch" style="background: linear-gradient(135deg, rgba(56, 189, 248, 0.18), rgba(139, 92, 246, 0.18)); border-color: rgba(56, 189, 248, 0.5); color: #7dd3fc;">
+        <i class="bi bi-stars me-1 text-warning"></i>Sync Semua Skill & Konstelasi
+      </button>
+      <button type="button" class="btn-genshin btn-genshin-sm" style="background: linear-gradient(135deg, rgba(234, 179, 8, 0.15), rgba(249, 115, 22, 0.15)); border-color: rgba(234, 179, 8, 0.5);" data-bs-toggle="modal" data-bs-target="#modalSyncMasterCharacters">
         <i class="bi bi-cloud-arrow-down-fill me-1 text-warning"></i>Sync Database Karakter
       </button>
       <button class="btn-genshin btn-genshin-sm" data-bs-toggle="modal" data-bs-target="#modalAddCharacter">
@@ -513,6 +516,74 @@ document.addEventListener('DOMContentLoaded', function () {
         btn.querySelector('.btn-text')?.classList.add('d-none');
         btn.querySelector('.btn-loading')?.classList.remove('d-none');
       }
+    });
+  }
+
+  // Sync Semua Skill & Konstelasi (Batch)
+  const btnSyncSkills = document.getElementById('btnSyncAllSkillsBatch');
+  if (btnSyncSkills) {
+    btnSyncSkills.addEventListener('click', function () {
+      Swal.fire({
+        title: 'Sync Detail Skill & Konstelasi',
+        html: `
+          <div class="text-start small" style="color: #cbd5e1;">
+            <p class="mb-2">Tarik data deskripsi Skill, Multiplier Lv. 1–13, dan Konstelasi C1–C6 berbahasa Indonesia dari Project Amber ke database lokal:</p>
+            <div class="form-check mb-2">
+              <input class="form-check-input" type="radio" name="syncSkillMode" id="syncModeMissing" value="missing" checked>
+              <label class="form-check-label text-white" for="syncModeMissing">
+                <strong>Hanya Karakter yang Belum Lengkap</strong> (Cepat)
+              </label>
+            </div>
+            <div class="form-check">
+              <input class="form-check-input" type="radio" name="syncSkillMode" id="syncModeForceOwned" value="force_owned">
+              <label class="form-check-label text-warning" for="syncModeForceOwned">
+                <strong>Perbarui Ulang Semua Karakter Milikku</strong> (Force Re-Sync)
+              </label>
+            </div>
+          </div>
+        `,
+        icon: 'question',
+        showCancelButton: true,
+        confirmButtonText: 'Mulai Sinkronisasi',
+        cancelButtonText: 'Batal',
+        confirmButtonColor: '#d97706',
+        background: '#161926',
+        color: '#f3f4f6'
+      }).then((res) => {
+        if (!res.isConfirmed) return;
+        const mode = document.querySelector('input[name="syncSkillMode"]:checked')?.value || 'missing';
+        const force = (mode === 'force_owned');
+        const onlyOwned = (mode === 'force_owned');
+
+        btnSyncSkills.disabled = true;
+        const origHtml = btnSyncSkills.innerHTML;
+        btnSyncSkills.innerHTML = `<span class="spinner-border spinner-border-sm me-1"></span>Menyinkronkan...`;
+
+        fetch('{{ route("character.sync-details-batch") }}', {
+          method: 'POST',
+          headers: {
+            'Content-Type': 'application/json',
+            'Accept': 'application/json',
+            'X-CSRF-TOKEN': '{{ csrf_token() }}'
+          },
+          body: JSON.stringify({ force: force, only_owned: onlyOwned })
+        })
+        .then(r => r.json())
+        .then(data => {
+          if (data.success) {
+            Swal.fire('Berhasil!', data.message || 'Sinkronisasi detail skill & konstelasi selesai.', 'success');
+          } else {
+            Swal.fire('Gagal', data.message || 'Terjadi kesalahan saat sinkronisasi.', 'error');
+          }
+        })
+        .catch(() => {
+          Swal.fire('Error', 'Gagal menghubungi server.', 'error');
+        })
+        .finally(() => {
+          btnSyncSkills.disabled = false;
+          btnSyncSkills.innerHTML = origHtml;
+        });
+      });
     });
   }
 });

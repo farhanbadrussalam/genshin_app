@@ -492,6 +492,74 @@ TEXT;
             $md[] = "";
         }
 
+        // Detail Skill, Konstelasi Aktif, dan Efek Pasif Senjata 4 Karakter Party
+        if ($party && $party->characters->isNotEmpty()) {
+            $md[] = "## ⚡ Detail Skill, Konstelasi & Senjata Anggota Party";
+            $md[] = "";
+            $acctId = $party->game_account_id;
+            $charIds = $party->characters->pluck('id')->all();
+
+            $invCharsMap = \App\Models\InventoryCharacter::whereIn('character_id', $charIds)
+                ->when($acctId, fn($q) => $q->where('game_account_id', $acctId))
+                ->orderByDesc('level')
+                ->get()
+                ->keyBy('character_id');
+
+            $invWeaponsMap = \App\Models\InventoryWeapon::with('weapon')
+                ->whereIn('equipped_character_id', $charIds)
+                ->when($acctId, fn($q) => $q->where('game_account_id', $acctId))
+                ->get()
+                ->keyBy('equipped_character_id');
+
+            foreach ($party->characters as $pChar) {
+                $invC = $invCharsMap->get($pChar->id);
+                $invW = $invWeaponsMap->get($pChar->id);
+                $constLvl = $invC ? (int) $invC->constellation : 0;
+
+                $md[] = "### ✦ {$pChar->name} ({$pChar->element} - {$pChar->weapon_type}) — C{$constLvl}";
+                if ($invW && $invW->weapon) {
+                    $wm = $invW->weapon;
+                    $md[] = "- **Senjata:** {$wm->name} (Lv. {$invW->level} R{$invW->refinement}) | Base ATK: {$wm->base_atk}" . ($wm->sub_stat_type ? " | {$wm->sub_stat_type}: {$wm->sub_stat_value}" : "");
+                    if (!empty($wm->passive_name) || !empty($wm->passive_desc)) {
+                        $md[] = "  - *Pasif Senjata ({$wm->passive_name}):* {$wm->passive_desc}";
+                    }
+                }
+
+                // Konstelasi Aktif
+                if ($constLvl > 0 && !empty($pChar->constellations_data)) {
+                    $md[] = "- **Konstelasi Aktif (C1–C{$constLvl}):**";
+                    foreach ($pChar->constellations_data as $cd) {
+                        if (($cd['level'] ?? 0) <= $constLvl) {
+                            $cDesc = str_replace("\n", " ", trim($cd['description_plain'] ?? ''));
+                            $md[] = "  - **[{$cd['code']}] {$cd['name']}:** {$cDesc}";
+                        }
+                    }
+                }
+
+                // Ringkasan Skill & Pasif
+                $tData = $pChar->talents_data ?? [];
+                if (!empty($tData['combat']) || !empty($tData['passive'])) {
+                    $md[] = "- **Skill & Talenta Karakter:**";
+                    foreach ($tData['combat'] ?? [] as $ct) {
+                        $slot = $ct['slot'] ?? '';
+                        $tLvl = match ($slot) {
+                            'na' => $invC?->talent_attack ?? 10,
+                            'es' => $invC?->talent_skill ?? 10,
+                            'eb' => $invC?->talent_burst ?? 10,
+                            default => 1,
+                        };
+                        $ctDesc = str_replace("\n", " ", trim($ct['description_plain'] ?? ''));
+                        $md[] = "  - **[{$ct['type_label']} Lv.{$tLvl}] {$ct['name']}:** {$ctDesc}";
+                    }
+                    foreach ($tData['passive'] ?? [] as $pt) {
+                        $ptDesc = str_replace("\n", " ", trim($pt['description_plain'] ?? ''));
+                        $md[] = "  - **[{$pt['type_label']}] {$pt['name']}:** {$ptDesc}";
+                    }
+                }
+                $md[] = "";
+            }
+        }
+
         // Diagnosa Awal dari Sistem
         $md[] = "## 🔍 Diagnosa Awal Sistem";
         if (!empty($eval['positives'])) {

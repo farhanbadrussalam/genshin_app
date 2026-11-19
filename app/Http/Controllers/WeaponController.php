@@ -149,4 +149,25 @@ class WeaponController extends Controller
             return redirect()->back()->with('error', 'Gagal sinkronisasi master senjata: ' . $e->getMessage());
         }
     }
+
+    /**
+     * Sinkronisasi massal deskripsi pasif & substat senjata dalam Bahasa Indonesia
+     */
+    public function syncDetailsBatch(Request $request, \App\Services\EnkaNetworkService $enkaService): JsonResponse
+    {
+        $onlyOwned = $request->boolean('only_owned', false);
+        $force = $request->boolean('force', false);
+
+        try {
+            set_time_limit(240);
+            $result = $enkaService->syncAllWeaponDetails('id', $onlyOwned, $force);
+
+            return response()->json($result);
+        } catch (\Throwable $e) {
+            return response()->json([
+                'success' => false,
+                'message' => 'Gagal menyinkronkan deskripsi pasif senjata: ' . $e->getMessage(),
+            ], 400);
+        }
+    }
 }

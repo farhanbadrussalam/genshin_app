@@ -2170,10 +2170,8 @@ class EnkaNetworkService
                 [$label, $rawExpr] = explode('|', $line, 2);
                 $label = trim(ltrim($label, '#'));
 
-                // Bersihkan tag di dalam label & ekspresi
-                $label = $this->stripGenshinRichText($label);
-                $rawExpr = $this->stripGenshinRichText($rawExpr);
-
+                // Ganti parameter {param1:F1P} terlebih dahulu SEBELUM stripGenshinRichText()
+                // agar placeholder {param...} tidak ikut terhapus oleh pembersih kurung kurawal
                 $formattedVal = preg_replace_callback('/\{param(\d+):([A-Za-z0-9]+)\}/', function ($m) use ($params) {
                     $idx = ((int) $m[1]) - 1;
                     $fmt = strtoupper($m[2]);
@@ -2190,6 +2188,10 @@ class EnkaNetworkService
                     };
                 }, $rawExpr);
 
+                // Bersihkan tag di dalam label & hasil ekspresi setelah parameter angka terisi
+                $label = $this->stripGenshinRichText($label);
+                $formattedVal = $this->stripGenshinRichText($formattedVal);
+
                 $attrs[] = [
                     'label' => $label,
                     'value' => $formattedVal,
@@ -2202,6 +2204,218 @@ class EnkaNetworkService
         }
 
         return $levelsResult;
+    }
+
+    /**
+     * Sinkronisasi detail Efek Pasif (R1-R5), Deskripsi, & Substat satu Senjata
+     * dari Project Amber API dalam Bahasa Indonesia.
+     */
+    public function syncWeaponDetails(Weapon $weapon, string $lang = 'id', bool $force = false): array
+    {
+        if (!$force && !empty($weapon->passive_name) && !empty($weapon->passive_desc)) {
+            return [
+                'success'      => true,
+                'cached'       => true,
+                'weapon_id'    => $weapon->id,
+                'name'         => $weapon->name,
+                'passive_name' => $weapon->passive_name,
+                'passive_desc' => $weapon->passive_desc,
+            ];
+        }
+
+        $gameId = $weapon->game_id;
+        if (!$gameId) {
+            $catalog = Cache::remember('amber_weapon_catalog_en', 3600, function () {
+                $res = Http::timeout(15)
+                    ->withHeaders(['User-Agent' => 'Mozilla/5.0 (Windows NT 10.0; Win64; x64)'])
+                    ->get('https://gi.yatta.moe/api/v2/en/weapon');
+                return $res->successful() ? ($res->json()['data']['items'] ?? []) : [];
+            });
+
+            $nameLower = strtolower(trim($weapon->name));
+            $slug = Str::slug($weapon->name);
+            foreach ($catalog as $id => $item) {
+                $itemName = trim($item['name'] ?? '');
+                if (strtolower($itemName) === $nameLower || Str::slug($itemName) === $slug) {
+                    $gameId = (int) $id;
+                    $weapon->update(['game_id' => $gameId]);
+                    break;
+                }
+            }
+        }
+
+        if (!$gameId) {
+            throw new \RuntimeException("Game ID untuk senjata {$weapon->name} tidak ditemukan di katalog Project Amber.");
+        }
+
+        $response = Http::timeout(15)
+            ->withHeaders(['User-Agent' => 'Mozilla/5.0 (Windows NT 10.0; Win64; x64)'])
+            ->get("https://gi.yatta.moe/api/v2/{$lang}/weapon/{$gameId}");
+
+        if (!$response->successful() && $lang !== 'en') {
+            $response = Http::timeout(15)
+                ->withHeaders(['User-Agent' => 'Mozilla/5.0 (Windows NT 10.0; Win64; x64)'])
+                ->get("https://gi.yatta.moe/api/v2/en/weapon/{$gameId}");
+        }
+
+        if (!$response->successful()) {
+            throw new \RuntimeException("Gagal mengambil detail senjata {$weapon->name} dari Project Amber (HTTP {$response->status()}).");
+        }
+
+        $data = $response->json()['data'] ?? [];
+        if (empty($data)) {
+            throw new \RuntimeException("Data detail senjata {$weapon->name} kosong.");
+        }
+
+        $passiveName = $weapon->passive_name;
+        $passiveDesc = $weapon->passive_desc;
+
+        $affixes = $data['affix'] ?? [];
+        if (!empty($affixes) && is_array($affixes)) {
+            $firstAffix = reset($affixes);
+            $passiveName = trim($firstAffix['name'] ?? '') ?: $passiveName;
+            $upgrades = $firstAffix['upgrade'] ?? [];
+            if (!empty($upgrades) && is_array($upgrades)) {
+                $passiveDesc = $this->mergeWeaponRefinementDescriptions($upgrades);
+            }
+        } elseif (!empty($data['description'])) {
+            $passiveName = $passiveName ?: 'Deskripsi Senjata';
+            $passiveDesc = $this->stripGenshinRichText($data['description']);
+        }
+
+        // Parse Substat senjata pada Lv. 90 jika tersedia di upgrade.prop
+        $subStatType = $weapon->sub_stat_type;
+        $subStatValue = $weapon->sub_stat_value;
+        $props = $data['upgrade']['prop'] ?? [];
+        foreach ($props as $p) {
+            $pType = $p['propType'] ?? '';
+            $initVal = (float) ($p['initValue'] ?? 0);
+            if ($pType && $pType !== 'FIGHT_PROP_BASE_ATTACK' && $initVal > 0) {
+                $propLabelMap = [
+                    'FIGHT_PROP_CRITICAL'          => 'CRIT Rate',
+                    'FIGHT_PROP_CRITICAL_HURT'     => 'CRIT DMG',
+                    'FIGHT_PROP_ATTACK_PERCENT'    => 'ATK%',
+                    'FIGHT_PROP_HP_PERCENT'        => 'HP%',
+                    'FIGHT_PROP_DEFENSE_PERCENT'   => 'DEF%',
+                    'FIGHT_PROP_CHARGE_EFFICIENCY' => 'Energy Recharge',
+                    'FIGHT_PROP_ELEMENT_MASTERY'   => 'Elemental Mastery',
+                    'FIGHT_PROP_PHYSICAL_ADD_HURT' => 'Physical DMG Bonus',
+                ];
+                $subStatType = $propLabelMap[$pType] ?? $subStatType;
+                $maxVal = $initVal * 4.594;
+                if ($pType === 'FIGHT_PROP_ELEMENT_MASTERY') {
+                    $subStatValue = (string) round($maxVal);
+                } else {
+                    $subStatValue = number_format($maxVal * 100, 1, '.', '') . '%';
+                }
+            }
+        }
+
+        $weapon->update([
+            'passive_name'   => $passiveName,
+            'passive_desc'   => $passiveDesc,
+            'sub_stat_type'  => $subStatType,
+            'sub_stat_value' => $subStatValue,
+        ]);
+
+        return [
+            'success'        => true,
+            'cached'         => false,
+            'weapon_id'      => $weapon->id,
+            'name'           => $weapon->name,
+            'passive_name'   => $passiveName,
+            'passive_desc'   => $passiveDesc,
+            'sub_stat_type'  => $subStatType,
+            'sub_stat_value' => $subStatValue,
+        ];
+    }
+
+    /**
+     * Sinkronisasi massal detail Pasif & Deskripsi Senjata (Bahasa Indonesia)
+     */
+    public function syncAllWeaponDetails(string $lang = 'id', bool $onlyOwned = false, bool $force = false): array
+    {
+        $query = Weapon::query();
+
+        if ($onlyOwned) {
+            $query->whereHas('inventoryWeapons');
+        }
+
+        if (!$force) {
+            $query->where(function ($q) {
+                $q->whereNull('passive_desc')
+                  ->orWhere('passive_desc', '');
+            });
+        }
+
+        $weapons = $query->orderByDesc('rarity')->orderBy('name')->get();
+        $synced = 0;
+        $failed = 0;
+        $errors = [];
+
+        foreach ($weapons as $wep) {
+            try {
+                $this->syncWeaponDetails($wep, $lang, $force);
+                $synced++;
+            } catch (\Throwable $e) {
+                $failed++;
+                $errors[] = "{$wep->name}: {$e->getMessage()}";
+            }
+        }
+
+        return [
+            'success' => true,
+            'synced'  => $synced,
+            'failed'  => $failed,
+            'errors'  => array_slice($errors, 0, 5),
+            'message' => "Berhasil menyinkronkan deskripsi pasif & substat (Bahasa Indonesia) untuk {$synced} senjata!" . ($failed > 0 ? " ({$failed} gagal)" : ''),
+        ];
+    }
+
+    /**
+     * Gabungkan deskripsi refinement senjata R1 ("0") s/d R5 ("4") menjadi satu kalimat ringkas (contoh: 20%/25%/30%/35%/40%)
+     */
+    protected function mergeWeaponRefinementDescriptions(array $upgrades): string
+    {
+        $r1Raw = (string) ($upgrades['0'] ?? reset($upgrades) ?: '');
+        if ($r1Raw === '') {
+            return '';
+        }
+
+        // Ekstrak seluruh nilai di dalam <color=#...>(.*?)</color> untuk masing-masing refinement 0..4
+        $refMatches = [];
+        foreach (['0', '1', '2', '3', '4'] as $rKey) {
+            if (!isset($upgrades[$rKey])) {
+                continue;
+            }
+            if (preg_match_all('/<color=#[^>]+>(.*?)<\/color>/is', (string) $upgrades[$rKey], $m)) {
+                $refMatches[$rKey] = $m[1];
+            }
+        }
+
+        $matchIdx = 0;
+        $mergedRaw = preg_replace_callback('/<color=#[^>]+>(.*?)<\/color>/is', function ($m) use ($refMatches, &$matchIdx) {
+            $idx = $matchIdx++;
+            $vals = [];
+            foreach ($refMatches as $rList) {
+                if (isset($rList[$idx])) {
+                    $vals[] = trim($rList[$idx]);
+                }
+            }
+            $uniqueVals = array_values(array_unique($vals));
+            if (count($uniqueVals) <= 1) {
+                return $m[1];
+            }
+
+            // Jika nilai tunggal sudah mengandung '/' (seperti 8/16/28%), tampilkan rentang R1 ~ R5
+            if (str_contains($uniqueVals[0], '/')) {
+                return $uniqueVals[0] . ' ~ ' . end($uniqueVals);
+            }
+
+            return implode('/', $uniqueVals);
+        }, $r1Raw);
+
+        return $this->stripGenshinRichText($mergedRaw);
     }
 }
 

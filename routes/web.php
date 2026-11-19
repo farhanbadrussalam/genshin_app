@@ -65,6 +65,7 @@ Route::get('character/{character}/details', [CharacterController::class, 'detail
 Route::resource('character', CharacterController::class);
 Route::get('api/characters', [CharacterController::class, 'apiList'])->name('character.api');
 Route::post('weapon/sync-all', [\App\Http\Controllers\WeaponController::class, 'syncAll'])->name('weapon.sync-all');
+Route::post('weapon/sync-details-batch', [\App\Http\Controllers\WeaponController::class, 'syncDetailsBatch'])->name('weapon.sync-details-batch');
 Route::resource('weapon', \App\Http\Controllers\WeaponController::class);
 Route::get('api/weapons', [\App\Http\Controllers\WeaponController::class, 'apiList'])->name('weapon.api');
 Route::post('artifact/sync-all', [\App\Http\Controllers\ArtifactSetController::class, 'syncAll'])->name('artifact.sync-all');
