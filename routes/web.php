@@ -176,6 +176,8 @@ Route::middleware('auth')->group(function () {
         Route::get('/characters-ajax', [\App\Http\Controllers\PartyAnalyzerController::class, 'charactersAjax'])->name('characters-ajax');
         Route::get('/list-ajax', [\App\Http\Controllers\PartyAnalyzerController::class, 'listAjax'])->name('list-ajax');
         Route::post('/recommend-teams', [\App\Http\Controllers\PartyAnalyzerController::class, 'recommendTeams'])->name('recommend-teams');
+        Route::get('/export-all-md', [\App\Http\Controllers\PartyAnalyzerController::class, 'exportAllPartyMd'])->name('export-all-md');
+        Route::get('/export-all-json', [\App\Http\Controllers\PartyAnalyzerController::class, 'exportAllPartyJson'])->name('export-all-json');
 
         // Benchmarks & AI Export
         Route::post('/scan-benchmark', [\App\Http\Controllers\PartyAnalyzerController::class, 'scanBenchmarkAjax'])->name('scan-benchmark');

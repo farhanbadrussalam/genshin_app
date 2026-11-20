@@ -174,7 +174,19 @@
           Koleksi formasi party yang telah kamu simpan beserta riwayat hasil benchmark DPS dan ekspor AI.
         </p>
       </div>
-      <div>
+      <div class="d-flex flex-wrap align-items-center gap-2">
+        <a href="{{ route('party.export-all-md', ['account_id' => $selectedAccountId]) }}"
+           class="btn btn-sm btn-outline-info"
+           id="btnExportAllPartyMd"
+           title="Unduh seluruh hasil simulasi Party Analyzer & DPS Benchmark sebagai file Markdown (.md) untuk AI">
+          <i class="bi bi-file-earmark-markdown me-1"></i>Export Semua Hasil Uji (.md)
+        </a>
+        <a href="{{ route('party.export-all-json', ['account_id' => $selectedAccountId]) }}"
+           class="btn btn-sm btn-outline-warning"
+           id="btnExportAllPartyJson"
+           title="Unduh seluruh hasil simulasi Party Analyzer dalam format JSON">
+          <i class="bi bi-filetype-json me-1"></i>Export JSON
+        </a>
         <button type="button" class="btn btn-sm btn-outline-secondary" id="btnRefreshSavedParties">
           <i class="bi bi-arrow-clockwise me-1"></i>Refresh Daftar
         </button>
@@ -2207,6 +2219,11 @@
     document.getElementById('selectGameAccount').addEventListener('change', function (e) {
       partyState.accountId = e.target.value;
       fetchCharactersForAccount(e.target.value);
+      const mdLink = document.getElementById('btnExportAllPartyMd');
+      const jsonLink = document.getElementById('btnExportAllPartyJson');
+      const qs = e.target.value ? `?account_id=${encodeURIComponent(e.target.value)}` : '';
+      if (mdLink) mdLink.href = `{{ route('party.export-all-md') }}${qs}`;
+      if (jsonLink) jsonLink.href = `{{ route('party.export-all-json') }}${qs}`;
     });
 
     document.querySelectorAll('.party-slot-card').forEach(slotEl => {

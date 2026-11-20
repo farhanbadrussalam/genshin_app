@@ -7,6 +7,8 @@ use App\Models\InventoryArtifact;
 use App\Models\InventoryCharacter;
 use App\Models\InventoryMaterial;
 use App\Models\InventoryWeapon;
+use App\Models\PartyBenchmark;
+use App\Models\SavedParty;
 use App\Services\GoodFormatService;
 use App\Services\GeminiExportService;
 use Illuminate\Http\JsonResponse;
@@ -45,6 +47,8 @@ class GoodFormatController extends Controller
             'weapons'    => 0,
             'artifacts'  => 0,
             'materials'  => 0,
+            'parties'    => 0,
+            'benchmarks' => 0,
         ];
 
         if ($activeAccount) {
@@ -52,6 +56,12 @@ class GoodFormatController extends Controller
             $accountStats['weapons']    = InventoryWeapon::where('game_account_id', $activeAccount->id)->count();
             $accountStats['artifacts']  = InventoryArtifact::where('game_account_id', $activeAccount->id)->count();
             $accountStats['materials']  = InventoryMaterial::where('game_account_id', $activeAccount->id)->count();
+
+            $partyIds = SavedParty::where(function ($q) use ($activeAccount) {
+                $q->where('game_account_id', $activeAccount->id)->orWhereNull('game_account_id');
+            })->pluck('id');
+            $accountStats['parties']    = $partyIds->count();
+            $accountStats['benchmarks'] = PartyBenchmark::whereIn('saved_party_id', $partyIds)->count();
         }
 
         return view('inventory.good', [
@@ -151,23 +161,25 @@ class GoodFormatController extends Controller
     public function exportGeminiJson(Request $request): Response|RedirectResponse
     {
         $validated = $request->validate([
-            'game_account_id'    => 'required|exists:game_accounts,id',
-            'include_characters' => 'nullable|boolean',
-            'include_weapons'    => 'nullable|boolean',
-            'include_artifacts'  => 'nullable|boolean',
-            'include_materials'  => 'nullable|boolean',
+            'game_account_id'          => 'required|exists:game_accounts,id',
+            'include_characters'       => 'nullable|boolean',
+            'include_weapons'          => 'nullable|boolean',
+            'include_artifacts'        => 'nullable|boolean',
+            'include_materials'        => 'nullable|boolean',
+            'include_party_benchmarks' => 'nullable|boolean',
         ]);
 
         $account = GameAccount::findOrFail($validated['game_account_id']);
 
         $options = [
-            'include_characters' => $request->boolean('include_characters'),
-            'include_weapons'    => $request->boolean('include_weapons'),
-            'include_artifacts'  => $request->boolean('include_artifacts'),
-            'include_materials'  => $request->boolean('include_materials'),
+            'include_characters'       => $request->boolean('include_characters'),
+            'include_weapons'          => $request->boolean('include_weapons'),
+            'include_artifacts'        => $request->boolean('include_artifacts'),
+            'include_materials'        => $request->boolean('include_materials'),
+            'include_party_benchmarks' => $request->boolean('include_party_benchmarks'),
         ];
 
-        if (!$options['include_characters'] && !$options['include_weapons'] && !$options['include_artifacts'] && !$options['include_materials']) {
+        if (!$options['include_characters'] && !$options['include_weapons'] && !$options['include_artifacts'] && !$options['include_materials'] && !$options['include_party_benchmarks']) {
             return redirect()->route('inventory.good.index', ['account_id' => $account->id])
                 ->with('error', 'Silakan pilih minimal satu komponen untuk diekspor ke format Gemini Notebook.');
         }
@@ -191,23 +203,25 @@ class GoodFormatController extends Controller
     public function exportGeminiMarkdown(Request $request): Response|RedirectResponse
     {
         $validated = $request->validate([
-            'game_account_id'    => 'required|exists:game_accounts,id',
-            'include_characters' => 'nullable|boolean',
-            'include_weapons'    => 'nullable|boolean',
-            'include_artifacts'  => 'nullable|boolean',
-            'include_materials'  => 'nullable|boolean',
+            'game_account_id'          => 'required|exists:game_accounts,id',
+            'include_characters'       => 'nullable|boolean',
+            'include_weapons'          => 'nullable|boolean',
+            'include_artifacts'        => 'nullable|boolean',
+            'include_materials'        => 'nullable|boolean',
+            'include_party_benchmarks' => 'nullable|boolean',
         ]);
 
         $account = GameAccount::findOrFail($validated['game_account_id']);
 
         $options = [
-            'include_characters' => $request->boolean('include_characters'),
-            'include_weapons'    => $request->boolean('include_weapons'),
-            'include_artifacts'  => $request->boolean('include_artifacts'),
-            'include_materials'  => $request->boolean('include_materials'),
+            'include_characters'       => $request->boolean('include_characters'),
+            'include_weapons'          => $request->boolean('include_weapons'),
+            'include_artifacts'        => $request->boolean('include_artifacts'),
+            'include_materials'        => $request->boolean('include_materials'),
+            'include_party_benchmarks' => $request->boolean('include_party_benchmarks'),
         ];
 
-        if (!$options['include_characters'] && !$options['include_weapons'] && !$options['include_artifacts'] && !$options['include_materials']) {
+        if (!$options['include_characters'] && !$options['include_weapons'] && !$options['include_artifacts'] && !$options['include_materials'] && !$options['include_party_benchmarks']) {
             return redirect()->route('inventory.good.index', ['account_id' => $account->id])
                 ->with('error', 'Silakan pilih minimal satu komponen untuk diekspor ke format Gemini Markdown.');
         }
@@ -230,24 +244,26 @@ class GoodFormatController extends Controller
     public function previewGemini(Request $request): JsonResponse
     {
         $validated = $request->validate([
-            'game_account_id'    => 'required|exists:game_accounts,id',
-            'include_characters' => 'nullable|boolean',
-            'include_weapons'    => 'nullable|boolean',
-            'include_artifacts'  => 'nullable|boolean',
-            'include_materials'  => 'nullable|boolean',
-            'format'             => 'nullable|in:json,markdown',
+            'game_account_id'          => 'required|exists:game_accounts,id',
+            'include_characters'       => 'nullable|boolean',
+            'include_weapons'          => 'nullable|boolean',
+            'include_artifacts'        => 'nullable|boolean',
+            'include_materials'        => 'nullable|boolean',
+            'include_party_benchmarks' => 'nullable|boolean',
+            'format'                   => 'nullable|in:json,markdown',
         ]);
 
         $account = GameAccount::findOrFail($validated['game_account_id']);
 
         $options = [
-            'include_characters' => $request->boolean('include_characters'),
-            'include_weapons'    => $request->boolean('include_weapons'),
-            'include_artifacts'  => $request->boolean('include_artifacts'),
-            'include_materials'  => $request->boolean('include_materials'),
+            'include_characters'       => $request->boolean('include_characters'),
+            'include_weapons'          => $request->boolean('include_weapons'),
+            'include_artifacts'        => $request->boolean('include_artifacts'),
+            'include_materials'        => $request->boolean('include_materials'),
+            'include_party_benchmarks' => $request->boolean('include_party_benchmarks'),
         ];
 
-        if (!$options['include_characters'] && !$options['include_weapons'] && !$options['include_artifacts'] && !$options['include_materials']) {
+        if (!$options['include_characters'] && !$options['include_weapons'] && !$options['include_artifacts'] && !$options['include_materials'] && !$options['include_party_benchmarks']) {
             return response()->json([
                 'success' => false,
                 'message' => 'Silakan pilih minimal satu komponen untuk diekspor.',

@@ -9,6 +9,8 @@ use App\Models\InventoryArtifact;
 use App\Models\InventoryCharacter;
 use App\Models\InventoryMaterial;
 use App\Models\InventoryWeapon;
+use App\Models\PartyBenchmark;
+use App\Models\SavedParty;
 use App\Models\Weapon;
 use Illuminate\Support\Collection;
 
@@ -66,10 +68,11 @@ class GeminiExportService
      */
     public function exportData(GameAccount $account, array $options = []): array
     {
-        $includeCharacters = $options['include_characters'] ?? true;
-        $includeWeapons    = $options['include_weapons'] ?? true;
-        $includeArtifacts  = $options['include_artifacts'] ?? true;
-        $includeMaterials  = $options['include_materials'] ?? true;
+        $includeCharacters      = $options['include_characters'] ?? true;
+        $includeWeapons         = $options['include_weapons'] ?? true;
+        $includeArtifacts       = $options['include_artifacts'] ?? true;
+        $includeMaterials       = $options['include_materials'] ?? true;
+        $includePartyBenchmarks = $options['include_party_benchmarks'] ?? true;
 
         // Ambil data karakter akun
         $invChars = InventoryCharacter::with('character')
@@ -362,7 +365,17 @@ class GeminiExportService
             }
         }
 
-        // 5. Analisis Ringkasan Statistik
+        // 5. Susun Hasil Simulasi & Pengujian DPS (Party Analyzer & Benchmark)
+        $partyAnalyzerResults = $includePartyBenchmarks
+            ? $this->buildPartyAnalyzerExport($account)
+            : [];
+
+        $totalBenchmarksCount = 0;
+        foreach ($partyAnalyzerResults as $par) {
+            $totalBenchmarksCount += count($par['benchmarks'] ?? []);
+        }
+
+        // 6. Analisis Ringkasan Statistik
         $elementsCount = [];
         foreach ($charactersData as $c) {
             $el = $c['element'] ?? 'Unknown';
@@ -378,28 +391,268 @@ class GeminiExportService
         }
 
         return [
-            'schema_version'     => '1.0.0-gemini-notebook',
-            'export_date'        => now()->toIso8601String(),
-            'ai_system_role'     => 'Expert Genshin Impact Theorycrafter, Team Builder, and Account Investment Advisor',
-            'prompt_instruction'=> 'Analisis data inventori Genshin Impact berikut ini. Evaluasi komposisi tim Spiral Abyss & Imaginarium Theater, kualitas build karakter (synergy senjata & artefak), serta rekomendasi prioritas farming resin (talenta, boss material, dan domain artefak).',
-            'account_overview'   => [
-                'nickname'             => $account->nickname ?: 'Player',
-                'uid'                  => $account->uid ?: (string) $account->id,
-                'game'                 => 'Genshin Impact',
-                'server'               => $account->region ?: 'Asia',
-                'total_characters'     => count($charactersData),
-                'total_weapons'        => count($weaponsInventory),
-                'total_artifacts'      => count($artifactsInventory),
-                'total_materials'      => count($materialsData),
-                'total_5star_weapons'  => $weaponsRarityCount[5],
-                'element_distribution' => $elementsCount,
-                'top_crit_artifacts'   => $highCvArtifacts,
+            'schema_version'         => '1.1.0-gemini-notebook',
+            'export_date'            => now()->toIso8601String(),
+            'ai_system_role'         => 'Expert Genshin Impact Theorycrafter, Team Builder, and Account Investment Advisor',
+            'prompt_instruction'     => 'Analisis data inventori dan hasil pengujian DPS Party Analyzer Genshin Impact berikut ini. Evaluasi komposisi tim Spiral Abyss & Imaginarium Theater, kualitas build karakter (synergy senjata & artefak), performa DPS riil hasil simulasi, serta rekomendasi prioritas farming resin.',
+            'account_overview'       => [
+                'nickname'               => $account->nickname ?: 'Player',
+                'uid'                    => $account->uid ?: (string) $account->id,
+                'game'                   => 'Genshin Impact',
+                'server'                 => $account->region ?: 'Asia',
+                'total_characters'       => count($charactersData),
+                'total_weapons'          => count($weaponsInventory),
+                'total_artifacts'        => count($artifactsInventory),
+                'total_materials'        => count($materialsData),
+                'total_saved_parties'    => count($partyAnalyzerResults),
+                'total_party_benchmarks' => $totalBenchmarksCount,
+                'total_5star_weapons'    => $weaponsRarityCount[5],
+                'element_distribution'   => $elementsCount,
+                'top_crit_artifacts'     => $highCvArtifacts,
             ],
-            'characters'         => $charactersData,
-            'weapons_inventory'  => $weaponsInventory,
-            'artifacts_inventory'=> $artifactsInventory,
-            'materials_inventory'=> $materialsData,
+            'characters'             => $charactersData,
+            'weapons_inventory'      => $weaponsInventory,
+            'artifacts_inventory'    => $artifactsInventory,
+            'materials_inventory'    => $materialsData,
+            'party_analyzer_results' => $partyAnalyzerResults,
         ];
+    }
+
+    /**
+     * Susun data terstruktur Party Analyzer (SavedParty + seluruh riwayat PartyBenchmark)
+     */
+    public function buildPartyAnalyzerExport(?GameAccount $account = null): array
+    {
+        $query = SavedParty::with(['benchmarks' => function ($q) {
+            $q->orderByDesc('dps')->orderByDesc('created_at');
+        }])->orderByDesc('updated_at');
+
+        if ($account) {
+            $query->where(function ($q) use ($account) {
+                $q->where('game_account_id', $account->id)
+                  ->orWhereNull('game_account_id');
+            });
+        }
+
+        $parties = $query->get();
+
+        // Preload semua karakter yang muncul di semua party agar hemat query
+        $allCharIds = $parties->pluck('character_ids')->flatten()->filter()->unique()->values()->all();
+        $charMap = !empty($allCharIds)
+            ? Character::whereIn('id', $allCharIds)->get()->keyBy('id')
+            : collect();
+
+        $results = [];
+        foreach ($parties as $party) {
+            $orderedChars = collect($party->character_ids ?? [])
+                ->map(fn($id) => $charMap->get($id))
+                ->filter()
+                ->values();
+
+            $party->setRelation('characters_cached', $orderedChars);
+
+            $members = $orderedChars->map(fn($c) => [
+                'name'        => $c->name,
+                'element'     => $c->element,
+                'weapon_type' => $c->weapon_type,
+                'rarity'      => (int) $c->rarity,
+            ])->all();
+
+            $resonances = array_map(fn($r) => [
+                'name'      => $r['name'] ?? '',
+                'badge'     => $r['badge'] ?? '',
+                'is_active' => (bool) ($r['is_active'] ?? false),
+                'desc'      => $r['desc'] ?? '',
+            ], $party->elemental_resonances ?? []);
+
+            $benchmarksArr = [];
+            $bestDps = 0;
+
+            foreach ($party->benchmarks as $bm) {
+                if ((int) $bm->dps > $bestDps) {
+                    $bestDps = (int) $bm->dps;
+                }
+
+                $benchmarksArr[] = [
+                    'id'                         => $bm->id,
+                    'title'                      => $bm->title,
+                    'preset_name'                => $bm->preset_name,
+                    'tier'                       => $bm->tier,
+                    'tier_label'                 => $bm->tier_label,
+                    'dps'                        => (int) $bm->dps,
+                    'total_time'                 => (float) $bm->total_time,
+                    'total_damage'               => (int) $bm->total_damage,
+                    'max_hit'                    => (int) $bm->max_hit,
+                    'target_dummy'               => $bm->target_dummy ?? [],
+                    'character_dmg_distribution' => $bm->character_dmg_distribution ?? [],
+                    'elemental_dmg_distribution' => $bm->elemental_dmg_distribution ?? [],
+                    'rotations'                  => $bm->rotations ?? [],
+                    'character_stats'            => $bm->character_stats ?? [],
+                    'evaluation'                 => $bm->evaluation ?? [],
+                    'tested_at'                  => $bm->created_at?->toIso8601String(),
+                    'tested_at_human'            => $bm->created_at?->format('d M Y H:i'),
+                ];
+            }
+
+            $results[] = [
+                'party_id'         => $party->id,
+                'party_name'       => $party->name,
+                'game_account_id'  => $party->game_account_id,
+                'notes'            => $party->notes,
+                'members'          => $members,
+                'resonances'       => $resonances,
+                'total_benchmarks' => count($benchmarksArr),
+                'best_dps'         => $bestDps,
+                'benchmarks'       => $benchmarksArr,
+            ];
+        }
+
+        return $results;
+    }
+
+    /**
+     * Render blok Markdown khusus untuk hasil simulasi Party Analyzer & Benchmark
+     */
+    public function renderPartyAnalyzerMarkdownSection(array $partyResults): array
+    {
+        if (empty($partyResults)) {
+            return [];
+        }
+
+        $md = [];
+        $md[] = "## ⚔️ Hasil Simulasi & Pengujian DPS (Party Analyzer & Benchmark)";
+        $md[] = "> Berikut adalah komposisi party yang telah disimulasikan beserta data gambaran damage riil (DPS, Total Damage, Nuke Peak, Kontribusi Karakter, Elemen, dan Rotasi) untuk bahan evaluasi AI.";
+        $md[] = "";
+
+        foreach ($partyResults as $idx => $p) {
+            $memberNames = array_map(fn($m) => "{$m['name']} ({$m['element']})", $p['members'] ?? []);
+            $memberStr = implode(' • ', $memberNames) ?: '-';
+            $bestDpsStr = $p['best_dps'] > 0 ? number_format($p['best_dps'], 0, ',', '.') . ' DPS' : 'Belum ada pengujian DPS';
+
+            $md[] = "### 🛡️ Party #" . ($idx + 1) . ": {$p['party_name']}";
+            $md[] = "- **Anggota Tim:** {$memberStr}";
+
+            $activeRes = array_filter($p['resonances'] ?? [], fn($r) => !empty($r['is_active']));
+            if (!empty($activeRes)) {
+                $resText = implode(', ', array_map(fn($r) => "{$r['name']} ({$r['badge']})", $activeRes));
+                $md[] = "- **Resonansi Elemental Aktif:** {$resText}";
+            }
+            if (!empty($p['notes'])) {
+                $md[] = "- **Catatan Tim:** {$p['notes']}";
+            }
+            $md[] = "- **Rekor DPS Terbaik:** **{$bestDpsStr}** (Total {$p['total_benchmarks']} pengujian)";
+
+            if (empty($p['benchmarks'])) {
+                $md[] = "- *Belum ada riwayat simulasi/benchmark DPS untuk party ini.*";
+                $md[] = "";
+                continue;
+            }
+
+            // Tabel Rekap Hasil Pengujian DPS
+            $md[] = "#### 📊 Riwayat Hasil Simulasi DPS:";
+            $md[] = "| # | Preset / Skenario | Tier | Rata-rata DPS | Total Damage | Durasi | Hit Terkuat (Nuke) | Target Dummy | Tanggal Uji |";
+            $md[] = "| :---: | :--- | :---: | :---: | :---: | :---: | :---: | :--- | :---: |";
+
+            foreach ($p['benchmarks'] as $bIdx => $bm) {
+                $dpsVal = number_format($bm['dps'], 0, ',', '.');
+                $dmgVal = number_format($bm['total_damage'], 0, ',', '.');
+                $maxHit = number_format($bm['max_hit'], 0, ',', '.');
+                $dummy = $bm['target_dummy'] ?? [];
+                $dummyStr = ($dummy['name'] ?? 'SSR Teddy') . ' Lv.' . ($dummy['level'] ?? 100);
+                $preset = $bm['preset_name'] ?: ($bm['title'] ?: 'Simulasi DPS');
+                $dateStr = $bm['tested_at_human'] ?? '-';
+                $md[] = "| " . ($bIdx + 1) . " | {$preset} | **{$bm['tier']}** | **{$dpsVal}** | {$dmgVal} | {$bm['total_time']}s | {$maxHit} | {$dummyStr} | {$dateStr} |";
+            }
+
+            // Detail Gambaran Damage dari Pengujian Terbaik (indeks 0 karena sudah urut DPS tertinggi)
+            $bestBm = $p['benchmarks'][0];
+            $md[] = "#### 💥 Gambaran Damage Pengujian Terbaik ({$bestBm['preset_name']} — " . number_format($bestBm['dps'], 0, ',', '.') . " DPS):";
+
+            if (!empty($bestBm['character_dmg_distribution'])) {
+                $distParts = array_map(function ($cd) {
+                    $d = number_format($cd['damage'] ?? 0, 0, ',', '.');
+                    return "**{$cd['name']}** ({$cd['element']}): {$d} ({$cd['percentage']}%)";
+                }, $bestBm['character_dmg_distribution']);
+                $md[] = "- **Kontribusi Damage Karakter:** " . implode(' | ', $distParts);
+            }
+
+            if (!empty($bestBm['elemental_dmg_distribution'])) {
+                $elemParts = [];
+                foreach ($bestBm['elemental_dmg_distribution'] as $el => $pct) {
+                    if ((float) $pct > 0) {
+                        $elemParts[] = ucfirst($el) . ": {$pct}%";
+                    }
+                }
+                if (!empty($elemParts)) {
+                    $md[] = "- **Distribusi Damage Elemen:** " . implode(' | ', $elemParts);
+                }
+            }
+
+            if (!empty($bestBm['rotations'])) {
+                $rotParts = array_map(function ($r) {
+                    $rDps = number_format($r['dps'] ?? 0, 0, ',', '.');
+                    $rDmg = number_format($r['damage'] ?? 0, 0, ',', '.');
+                    return "R{$r['rotation']}: {$rDps} DPS ({$rDmg} dmg / {$r['time']}s)";
+                }, $bestBm['rotations']);
+                $md[] = "- **Performa Per Rotasi:** " . implode(' | ', $rotParts);
+            }
+
+            if (!empty($bestBm['character_stats'])) {
+                $md[] = "- **Snapshot Stat Anggota Tim Saat Uji:**";
+                foreach ($bestBm['character_stats'] as $st) {
+                    $atk = $st['total_atk'] ?? 0;
+                    $cr = $st['crit_rate'] ?? 0;
+                    $cd = $st['crit_dmg'] ?? 0;
+                    $er = $st['energy_recharge'] ?? 0;
+                    $em = $st['elemental_mastery'] ?? 0;
+                    $md[] = "  - **{$st['name']}** (Lv.{$st['level']}): ATK {$atk} | CRIT {$cr}%/{$cd}% | ER {$er}% | EM {$em}";
+                }
+            }
+
+            $eval = $bestBm['evaluation'] ?? [];
+            if (!empty($eval['positives']) || !empty($eval['warnings'])) {
+                if (!empty($eval['positives'])) {
+                    $md[] = "- **Poin Positif:** " . implode(' ; ', $eval['positives']);
+                }
+                if (!empty($eval['warnings'])) {
+                    $md[] = "- **Area Bottleneck / Peringatan:** " . implode(' ; ', $eval['warnings']);
+                }
+            }
+
+            $md[] = "";
+        }
+
+        return $md;
+    }
+
+    /**
+     * Ekspor khusus seluruh hasil Party Analyzer (Saved Parties + Benchmarks) ke Markdown siap AI
+     */
+    public function exportPartyAnalyzerMarkdown(?GameAccount $account = null): string
+    {
+        $results = $this->buildPartyAnalyzerExport($account);
+
+        $md = [];
+        $md[] = "# ⚔️ Laporan Lengkap Hasil Simulasi & Party Analyzer Genshin Impact";
+        $md[] = "> Diekspor pada: " . now()->format('d F Y, H:i:s') . ($account ? " | Akun: {$account->nickname} (UID: {$account->uid})" : " | Semua Akun");
+        $md[] = "";
+        $md[] = "## 🤖 Instruksi Analisis untuk Gemini AI";
+        $md[] = "```text";
+        $md[] = "Halo Gemini! Berikut adalah seluruh hasil simulasi dan pengujian DPS (Party Analyzer & Benchmark) dari tim-tim saya.";
+        $md[] = "Tolong analisis performa komposisi tim di bawah ini:";
+        $md[] = "1. Bandingkan efisiensi DPS, konsistensi rotasi, dan distribusi damage antar karakter pada setiap tim.";
+        $md[] = "2. Identifikasi penyebab bottleneck Energy Recharge (ER%), CRIT Ratio, atau rotasi yang molor.";
+        $md[] = "3. Berikan saran optimasi rotasi atau pergantian anggota tim agar DPS meningkat lebih tinggi.";
+        $md[] = "```";
+        $md[] = "";
+
+        if (empty($results)) {
+            $md[] = "*Belum ada party atau hasil simulasi benchmark yang tersimpan.*";
+        } else {
+            $md = array_merge($md, $this->renderPartyAnalyzerMarkdownSection($results));
+        }
+
+        return implode("\n", $md);
     }
 
     /**
@@ -435,6 +688,7 @@ class GeminiExportService
         $md[] = "- **Total Karakter:** {$overview['total_characters']}";
         $md[] = "- **Total Senjata:** {$overview['total_weapons']} (5★: {$overview['total_5star_weapons']})";
         $md[] = "- **Total Artefak:** {$overview['total_artifacts']}";
+        $md[] = "- **Party Analyzer & Simulasi DPS:** {$overview['total_saved_parties']} Party ({$overview['total_party_benchmarks']} Pengujian DPS)";
         $md[] = "";
 
         // Daftar Karakter & Build Terpasang
@@ -562,6 +816,11 @@ class GeminiExportService
                 $md[] = "| {$topArt['set']} | " . ucfirst($topArt['slot']) . " | {$topArt['main_stat']} | **{$topArt['cv']} CV** | {$topArt['equipped_to']} |";
             }
             $md[] = "";
+        }
+
+        // Hasil Simulasi & Pengujian DPS (Party Analyzer & Benchmark)
+        if (!empty($data['party_analyzer_results'])) {
+            $md = array_merge($md, $this->renderPartyAnalyzerMarkdownSection($data['party_analyzer_results']));
         }
 
         return implode("\n", $md);

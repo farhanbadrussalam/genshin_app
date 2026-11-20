@@ -393,6 +393,16 @@
                         </label>
                       </div>
                     </div>
+
+                    <div class="col-12">
+                      <div class="form-check p-3 rounded" style="background: rgba(251, 191, 36, 0.06); border: 1px solid rgba(251, 191, 36, 0.3);">
+                        <input class="form-check-input ms-0 me-3" type="checkbox" name="include_party_benchmarks" id="gemParty" value="1" checked>
+                        <label class="form-check-label text-white fw-medium" for="gemParty">
+                          <i class="bi bi-shield-shaded text-warning me-2"></i>Hasil Simulasi & Pengujian DPS (Party Analyzer)
+                          <div class="small text-muted ps-4">Komposisi party tersimpan, DPS rata-rata, total damage, kontribusi karakter/elemen & rotasi ({{ $accountStats['parties'] ?? 0 }} party, {{ $accountStats['benchmarks'] ?? 0 }} pengujian)</div>
+                        </label>
+                      </div>
+                    </div>
                   </div>
                 </div>
 

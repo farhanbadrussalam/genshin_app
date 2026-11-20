@@ -584,6 +584,48 @@ class PartyAnalyzerController extends Controller
     }
 
     /**
+     * Ekspor SELURUH hasil simulasi Party Analyzer (Saved Parties + Benchmarks) ke Markdown (.md)
+     */
+    public function exportAllPartyMd(Request $request, \App\Services\GeminiExportService $geminiExport): \Illuminate\Http\Response
+    {
+        $accountId = $request->input('account_id');
+        $account = $accountId ? GameAccount::find($accountId) : null;
+
+        $md = $geminiExport->exportPartyAnalyzerMarkdown($account);
+        $slug = $account ? \Illuminate\Support\Str::slug($account->nickname ?: 'account') : 'semua_akun';
+        $fileName = "Party_Analyzer_Results_{$slug}_" . now()->format('Ymd_His') . ".md";
+
+        return response($md, 200, [
+            'Content-Type'        => 'text/markdown; charset=UTF-8',
+            'Content-Disposition' => "attachment; filename=\"{$fileName}\"",
+            'Cache-Control'       => 'no-cache, private',
+        ]);
+    }
+
+    /**
+     * Ekspor SELURUH hasil simulasi Party Analyzer (Saved Parties + Benchmarks) ke JSON (.json)
+     */
+    public function exportAllPartyJson(Request $request, \App\Services\GeminiExportService $geminiExport): JsonResponse
+    {
+        $accountId = $request->input('account_id');
+        $account = $accountId ? GameAccount::find($accountId) : null;
+
+        $results = $geminiExport->buildPartyAnalyzerExport($account);
+        $slug = $account ? \Illuminate\Support\Str::slug($account->nickname ?: 'account') : 'semua_akun';
+        $fileName = "Party_Analyzer_Results_{$slug}_" . now()->format('Ymd_His') . ".json";
+
+        return response()->json([
+            'schema_version'         => '1.1.0-party-analyzer',
+            'export_date'            => now()->toIso8601String(),
+            'account'                => $account ? ['nickname' => $account->nickname, 'uid' => $account->uid] : 'all',
+            'total_parties'          => count($results),
+            'party_analyzer_results' => $results,
+        ], 200, [
+            'Content-Disposition' => "attachment; filename=\"{$fileName}\"",
+        ], JSON_PRETTY_PRINT | JSON_UNESCAPED_UNICODE | JSON_UNESCAPED_SLASHES);
+    }
+
+    /**
      * Ambil daftar lengkap karakter yang DIMILIKI user dari tabel inventory_characters
      * beserta senjata dan set artefak yang sedang dipasang.
      */
