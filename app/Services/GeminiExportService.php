@@ -823,6 +823,16 @@ class GeminiExportService
             $md = array_merge($md, $this->renderPartyAnalyzerMarkdownSection($data['party_analyzer_results']));
         }
 
+        // Informasi Spiral Abyss Aktif & Progres Akun (jika tersedia)
+        $abyssSchedule = \App\Models\SpiralAbyssSchedule::where('is_active', true)->orderByDesc('start_date')->first();
+        if ($abyssSchedule) {
+            $abyssRecord = \App\Models\SpiralAbyssRecord::where('game_account_id', $account->id)
+                ->where('schedule_type', 'current')
+                ->first();
+            $abyssSvc = app(SpiralAbyssService::class);
+            $md = array_merge($md, $abyssSvc->renderMarkdownSection($abyssSchedule, $abyssRecord));
+        }
+
         return implode("\n", $md);
     }
 }

@@ -187,6 +187,38 @@ class HoyoLabMicroservice
     }
 
     /**
+     * Mengambil data progres Spiral Abyss akun (periode aktif atau sebelumnya)
+     */
+    public function getSpiralAbyss(string $ltuid_v2, string $ltoken_v2, int $uid, bool $previous = false): array
+    {
+        Log::info("[HoyoLabMicroservice] Mengambil data Spiral Abyss untuk UID: {$uid} (previous=" . ($previous ? 'true' : 'false') . ")");
+
+        try {
+            $response = $this->client()->post('/api/genshin/spiral-abyss', [
+                'ltuid_v2'  => $ltuid_v2,
+                'ltoken_v2' => $ltoken_v2,
+                'uid'       => $uid,
+                'previous'  => $previous,
+            ]);
+        } catch (ConnectionException $e) {
+            Log::error("[HoyoLabMicroservice] Gagal terhubung ke microservice: {$e->getMessage()}");
+            throw new RuntimeException(
+                "Tidak dapat terhubung ke HoYoLAB microservice di [{$this->baseUrl}]. Pastikan service Python (port 8001) sedang aktif.",
+                previous: $e
+            );
+        }
+
+        if ($response->failed()) {
+            $errorBody = $response->json('detail', []);
+            $errorMsg  = is_array($errorBody) ? ($errorBody['message'] ?? $response->body()) : $response->body();
+            Log::warning("[HoyoLabMicroservice] Error ambil Spiral Abyss UID {$uid}: {$errorMsg}");
+            throw new RuntimeException($errorMsg, $response->status());
+        }
+
+        return $response->json();
+    }
+
+    /**
      * Cek status / health dari microservice Python.
      */
     public function ping(): bool

@@ -191,6 +191,16 @@ Route::middleware('auth')->group(function () {
         Route::get('/benchmarks/{partyBenchmark}/download-json', [\App\Http\Controllers\PartyAnalyzerController::class, 'downloadBenchmarkJson'])->name('benchmarks.download-json');
     });
 
+    // ─── Spiral Abyss Tracker & Active Lineup ─────────────────────────────────
+    Route::prefix('spiral-abyss')->name('spiral-abyss.')->group(function () {
+        Route::get('/', [\App\Http\Controllers\SpiralAbyssController::class, 'index'])->name('index');
+        Route::post('/sync-progress', [\App\Http\Controllers\SpiralAbyssController::class, 'syncProgress'])->name('sync-progress');
+        Route::post('/sync-amber', [\App\Http\Controllers\SpiralAbyssController::class, 'syncAmber'])->name('sync-amber');
+        Route::post('/save-schedule', [\App\Http\Controllers\SpiralAbyssController::class, 'saveSchedule'])->name('save-schedule');
+        Route::post('/recommend-teams', [\App\Http\Controllers\SpiralAbyssController::class, 'recommendTeams'])->name('recommend-teams');
+        Route::get('/export-md', [\App\Http\Controllers\SpiralAbyssController::class, 'exportMarkdown'])->name('export-md');
+    });
+
     // ─── Daily Resin & Auto Check-in ──────────────────────────────────────────
     Route::prefix('daily-resin')->name('daily-resin.')->group(function () {
         Route::get('/', [\App\Http\Controllers\DailyResinController::class, 'index'])->name('index');

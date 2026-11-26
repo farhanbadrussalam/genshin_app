@@ -108,11 +108,16 @@
 
           {{-- Dropdown Planner & Tools --}}
           <li class="nav-item dropdown">
-            <a class="nav-link dropdown-toggle {{ request()->routeIs('task.*', 'build-planner.*', 'farming-planner.*', 'calculator.*', 'party.*') ? 'active' : '' }}" 
+            <a class="nav-link dropdown-toggle {{ request()->routeIs('task.*', 'build-planner.*', 'farming-planner.*', 'calculator.*', 'party.*', 'spiral-abyss.*') ? 'active' : '' }}" 
                href="#" role="button" data-bs-toggle="dropdown" aria-expanded="false">
               <i class="bi bi-kanban-fill me-1 text-gold"></i>Planner & Tools
             </a>
             <ul class="dropdown-menu dropdown-menu-dark border-secondary shadow-lg">
+              <li>
+                <a class="dropdown-item {{ request()->routeIs('spiral-abyss.*') ? 'active' : '' }}" href="{{ route('spiral-abyss.index') }}">
+                  <i class="bi bi-stars me-2" style="color: #c084fc;"></i>Spiral Abyss Aktif
+                </a>
+              </li>
               <li>
                 <a class="dropdown-item {{ request()->routeIs('task.*') ? 'active' : '' }}" href="{{ route('task.index') }}">
                   <i class="bi bi-list-task me-2 text-gold"></i>Task Tracker

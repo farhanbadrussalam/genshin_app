@@ -562,3 +562,136 @@ async def get_genshin_daily_checkin_status(body: HoyoCredentialsRequest):
                 "message": f"Terjadi error internal saat mengambil status check-in: {str(e)}",
             },
         )
+
+
+# ─── Spiral Abyss Endpoint ────────────────────────────────────────────────────
+
+class SpiralAbyssRequest(HoyoCredentialsRequest):
+    previous: bool = Field(False, description="True untuk mengambil periode Spiral Abyss sebelumnya")
+
+
+@app.post(
+    "/api/genshin/spiral-abyss",
+    status_code=status.HTTP_200_OK,
+    tags=["Genshin Impact"],
+    summary="Ambil data progres Spiral Abyss akun dari HoYoLAB",
+)
+async def get_genshin_spiral_abyss(body: SpiralAbyssRequest):
+    """
+    Mengambil data progres Spiral Abyss (periode aktif atau sebelumnya) untuk akun Genshin Impact.
+    """
+    logger.info(f"Menerima request Spiral Abyss untuk UID: {body.uid} (previous={body.previous})")
+    client = create_client(body.ltuid_v2, body.ltoken_v2)
+
+    try:
+        abyss = await client.get_genshin_spiral_abyss(body.uid, previous=body.previous)
+
+        def serialize_rank_list(items):
+            res = []
+            for item in (items or []):
+                res.append({
+                    "id": getattr(item, "id", 0),
+                    "name": getattr(item, "name", ""),
+                    "icon": str(getattr(item, "icon", "")),
+                    "rarity": getattr(item, "rarity", 5),
+                    "value": getattr(item, "value", 0),
+                })
+            return res
+
+        ranks = getattr(abyss, "ranks", None)
+        ranks_payload = {
+            "most_played": serialize_rank_list(getattr(ranks, "most_played", []) if ranks else []),
+            "most_kills": serialize_rank_list(getattr(ranks, "most_kills", []) if ranks else []),
+            "strongest_strike": serialize_rank_list(getattr(ranks, "strongest_strike", []) if ranks else []),
+            "most_damage_taken": serialize_rank_list(getattr(ranks, "most_damage_taken", []) if ranks else []),
+            "most_bursts_used": serialize_rank_list(getattr(ranks, "most_bursts_used", []) if ranks else []),
+            "most_skills_used": serialize_rank_list(getattr(ranks, "most_skills_used", []) if ranks else []),
+        }
+
+        floors_payload = []
+        for fl in (getattr(abyss, "floors", []) or []):
+            chambers_payload = []
+            for ch in (getattr(fl, "chambers", []) or []):
+                battles_payload = []
+                for bt in (getattr(ch, "battles", []) or []):
+                    chars_payload = []
+                    for c in (getattr(bt, "characters", []) or []):
+                        chars_payload.append({
+                            "id": getattr(c, "id", 0),
+                            "name": getattr(c, "name", ""),
+                            "icon": str(getattr(c, "icon", "")),
+                            "rarity": getattr(c, "rarity", 5),
+                            "level": getattr(c, "level", 90),
+                        })
+                    bt_time = getattr(bt, "timestamp", None)
+                    battles_payload.append({
+                        "half": getattr(bt, "half", 1),
+                        "timestamp": bt_time.isoformat() if hasattr(bt_time, "isoformat") else str(bt_time or ""),
+                        "characters": chars_payload,
+                    })
+                chambers_payload.append({
+                    "chamber": getattr(ch, "chamber", 0),
+                    "stars": getattr(ch, "stars", 0),
+                    "max_stars": getattr(ch, "max_stars", 3),
+                    "battles": battles_payload,
+                })
+            floors_payload.append({
+                "floor": getattr(fl, "floor", 0),
+                "stars": getattr(fl, "stars", 0),
+                "max_stars": getattr(fl, "max_stars", 9),
+                "chambers": chambers_payload,
+            })
+
+        start_t = getattr(abyss, "start_time", None)
+        end_t = getattr(abyss, "end_time", None)
+
+        return {
+            "uid": body.uid,
+            "season": getattr(abyss, "season", 0),
+            "schedule_type": "previous" if body.previous else "current",
+            "start_time": start_t.isoformat() if hasattr(start_t, "isoformat") else str(start_t or ""),
+            "end_time": end_t.isoformat() if hasattr(end_t, "isoformat") else str(end_t or ""),
+            "total_battles": getattr(abyss, "total_battles", 0),
+            "total_wins": getattr(abyss, "total_wins", 0),
+            "max_floor": getattr(abyss, "max_floor", "0-0"),
+            "total_stars": getattr(abyss, "total_stars", 0),
+            "unlocked": getattr(abyss, "unlocked", True),
+            "ranks": ranks_payload,
+            "floors": floors_payload,
+        }
+
+    except genshin.errors.InvalidCookies:
+        raise HTTPException(
+            status_code=status.HTTP_401_UNAUTHORIZED,
+            detail={
+                "error": "INVALID_COOKIES",
+                "message": "Cookie ltuid_v2 atau ltoken_v2 tidak valid atau sudah expired.",
+            },
+        )
+    except genshin.errors.DataNotPublic:
+        raise HTTPException(
+            status_code=status.HTTP_403_FORBIDDEN,
+            detail={
+                "error": "DATA_NOT_PUBLIC",
+                "message": "Data Spiral Abyss di profil HoYoLAB akun ini bersifat privat. Aktifkan 'Enable Real-Time Notes / Battle Chronicle Public' di aplikasi HoYoLAB.",
+            },
+        )
+    except genshin.errors.GenshinException as e:
+        logger.error(f"Error HoYoverse API Spiral Abyss: {e} (retcode: {e.retcode})")
+        raise HTTPException(
+            status_code=status.HTTP_502_BAD_GATEWAY,
+            detail={
+                "error": "HOYOVERSE_API_ERROR",
+                "message": f"HoYoverse API mengembalikan error: {e.msg}",
+                "retcode": e.retcode,
+            },
+        )
+    except Exception as e:
+        logger.exception(f"Error tidak terduga pada Spiral Abyss UID {body.uid}")
+        raise HTTPException(
+            status_code=status.HTTP_500_INTERNAL_SERVER_ERROR,
+            detail={
+                "error": "INTERNAL_ERROR",
+                "message": f"Terjadi error internal saat mengambil data Spiral Abyss: {str(e)}",
+            },
+        )
