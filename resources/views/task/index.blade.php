@@ -137,7 +137,19 @@
         height: 22px;
         border-radius: 6px;
         cursor: pointer;
+        margin-top: 0;
+        flex-shrink: 0;
         accent-color: #10b981;
+        background-color: rgba(255, 255, 255, 0.08);
+        border-color: rgba(200, 170, 110, 0.45);
+    }
+    .chk-subtask:checked {
+        background-color: #10b981;
+        border-color: #10b981;
+    }
+    .chk-subtask:focus {
+        box-shadow: 0 0 0 0.2rem rgba(16, 185, 129, 0.25);
+        border-color: #10b981;
     }
 
     .task-actions {
@@ -482,17 +494,27 @@
                                        onchange="toggleSubChecklist({{ $sub_task->id }}, {{ $task->id }})"
                                        title="Centang jika kebutuhan material ini sudah tercukupi / selesai difarming">
 
-                                <img src="{{ $mat->images }}" alt="{{ $mat->name }}" class="task-sub-img" loading="lazy" referrerpolicy="no-referrer">
+                                @if($mat->images)
+                                    <img src="{{ $mat->images }}" alt="{{ $mat->name }}" class="task-sub-img" loading="lazy" referrerpolicy="no-referrer"
+                                         onerror="this.style.display='none'; this.nextElementSibling.style.display='flex';">
+                                    <div class="task-sub-img align-items-center justify-content-center text-gold" style="display: none;">
+                                        <i class="bi bi-gem"></i>
+                                    </div>
+                                @else
+                                    <div class="task-sub-img d-flex align-items-center justify-content-center text-gold">
+                                        <i class="bi bi-gem"></i>
+                                    </div>
+                                @endif
                                 <div class="overflow-hidden">
                                     <div class="d-flex align-items-center gap-2 flex-wrap">
                                         <span class="sub-mat-name fw-bold text-white small text-truncate">{{ $mat->name }}</span>
                                         @if($mat->is_available_today)
                                             <span class="badge-farming-today" style="font-size: 0.65rem; padding: 0.15rem 0.45rem;">
-                                                <i class="bi bi-calendar-check-fill me-0.5"></i>Domain Buka Hari Ini
+                                                <i class="bi bi-calendar-check-fill me-1"></i>Domain Buka Hari Ini
                                             </span>
                                         @elseif(!empty($daysArr))
                                             <span class="badge" style="background: rgba(148, 163, 184, 0.12); border: 1px solid rgba(148, 163, 184, 0.3); color: #cbd5e1; font-size: 0.65rem;">
-                                                <i class="bi bi-calendar-event me-0.5"></i>Buka: {{ implode(', ', $daysArr) }}
+                                                <i class="bi bi-calendar-event me-1"></i>Buka: {{ implode(', ', $daysArr) }}
                                             </span>
                                         @endif
                                     </div>
@@ -802,6 +824,8 @@
         const row = document.getElementById('subItemRow_' + subId);
         if (!chk) return;
 
+        chk.disabled = true;
+
         fetch('{{ url("task/toggle-subtask") }}/' + subId, {
             method: 'POST',
             headers: {
@@ -810,28 +834,61 @@
                 'Content-Type': 'application/json'
             }
         })
-        .then(res => res.json())
+        .then(res => {
+            if (!res.ok) {
+                throw new Error('HTTP ' + res.status);
+            }
+            return res.json();
+        })
         .then(data => {
             if (data.success) {
-                if (data.is_completed) {
-                    row.classList.add('sub-item-done');
-                } else {
-                    row.classList.remove('sub-item-done');
+                chk.checked = !!data.is_completed;
+                if (row) {
+                    row.classList.toggle('sub-item-done', !!data.is_completed);
                 }
+
                 // Update progress bar & label
                 const bar = document.getElementById('progressBar_' + taskId);
                 const txt = document.getElementById('progressText_' + taskId);
-                if (bar) bar.style.width = data.progress_pct + '%';
-                if (txt) txt.innerText = `${data.done_subtasks}/${data.total_subtasks} Checklist Selesai (${data.progress_pct}%)`;
-
-                if (data.parent_status === 'complete') {
-                    const card = document.getElementById('taskCard_' + taskId);
-                    if (card) card.classList.add('task-completed');
+                if (bar) {
+                    bar.style.width = data.progress_pct + '%';
+                    bar.setAttribute('aria-valuenow', data.progress_pct);
                 }
+                if (txt) {
+                    txt.innerHTML = `<strong style="color: #cbd5e1;">${data.done_subtasks}/${data.total_subtasks}</strong> Checklist Selesai (${data.progress_pct}%)`;
+                }
+
+                const card = document.getElementById('taskCard_' + taskId);
+                if (card) {
+                    const isComplete = data.parent_status === 'complete';
+                    card.classList.toggle('task-completed', isComplete);
+                    const titleEl = card.querySelector('.task-title-text');
+                    if (titleEl) {
+                        titleEl.classList.toggle('text-decoration-line-through', isComplete);
+                        titleEl.classList.toggle('text-muted', isComplete);
+                    }
+                }
+            } else {
+                chk.checked = !chk.checked;
             }
         })
         .catch(err => {
             console.error('Error toggling subtask:', err);
+            chk.checked = !chk.checked;
+            if (typeof Swal !== 'undefined') {
+                Swal.fire({
+                    icon: 'error',
+                    title: 'Gagal menyimpan checklist',
+                    text: 'Terjadi kesalahan saat memperbarui status material. Silakan coba lagi.',
+                    timer: 2500,
+                    showConfirmButton: false,
+                    background: '#121524',
+                    color: '#f1f2f6'
+                });
+            }
+        })
+        .finally(() => {
+            chk.disabled = false;
         });
     }
 

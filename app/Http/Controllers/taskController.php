@@ -150,13 +150,17 @@ class taskController extends Controller
         $sub->save();
 
         $parentTask = $sub->task;
-        $allSubs = subTask::where('task_id', $parentTask->id)->get();
-        $allDone = $allSubs->every(fn($item) => $item->is_completed);
+        $allSubs = $parentTask
+            ? subTask::where('task_id', $parentTask->id)->get()
+            : collect([$sub]);
+        $allDone = $allSubs->isNotEmpty() && $allSubs->every(fn($item) => (bool) $item->is_completed);
 
-        if ($allDone && $parentTask->status !== 'complete') {
-            $parentTask->update(['status' => 'complete']);
-        } elseif (!$allDone && $parentTask->status === 'complete') {
-            $parentTask->update(['status' => 'start']);
+        if ($parentTask) {
+            if ($allDone && $parentTask->status !== 'complete') {
+                $parentTask->update(['status' => 'complete']);
+            } elseif (!$allDone && $parentTask->status === 'complete') {
+                $parentTask->update(['status' => 'start']);
+            }
         }
 
         $totalSub = $allSubs->count();
@@ -167,8 +171,8 @@ class taskController extends Controller
             return response()->json([
                 'success'        => true,
                 'sub_task_id'    => $sub->id,
-                'is_completed'   => $sub->is_completed,
-                'parent_status'  => $parentTask->status,
+                'is_completed'   => (bool) $sub->is_completed,
+                'parent_status'  => $parentTask?->status ?? 'start',
                 'progress_pct'   => $pct,
                 'done_subtasks'  => $doneSub,
                 'total_subtasks' => $totalSub,
