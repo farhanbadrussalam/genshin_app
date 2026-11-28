@@ -158,6 +158,53 @@
         <div class="row g-2" id="resonanceCardsList"></div>
       </div>
 
+      {{-- ENERGY RECHARGE (ER) CALCULATOR & LOADOUT CHECKER PANEL --}}
+      <div class="elemental-resonance-box p-3 rounded mt-3" id="erOptimizationBox">
+        <div class="d-flex flex-wrap align-items-center justify-content-between gap-2 mb-3 pb-2 border-bottom-genshin">
+          <div class="d-flex align-items-center gap-2">
+            <div class="resonance-icon-orb" style="background: rgba(56, 189, 248, 0.15); border-color: rgba(56, 189, 248, 0.4);">
+              <i class="bi bi-battery-charging text-info"></i>
+            </div>
+            <div>
+              <h5 class="mb-0 text-gold font-display" style="font-size: 1.05rem;">
+                Energy Recharge (ER) Calculator &amp; Loadout Checker
+              </h5>
+              <div class="small text-muted" id="erSummarySubtitle">
+                Hitung kebutuhan ER minimum per rotasi &amp; cek kelengkapan senjata/artifact dari inventori.
+              </div>
+            </div>
+          </div>
+          <div class="d-flex flex-wrap align-items-center gap-2">
+            <div class="input-group input-group-sm" style="width: auto;">
+              <span class="input-group-text genshin-input-group-text small">Rotasi</span>
+              <select id="erRotationSelect" class="form-select form-select-sm genshin-select" style="width: 82px;">
+                <option value="15">15 dtk</option>
+                <option value="18">18 dtk</option>
+                <option value="20" selected>20 dtk</option>
+                <option value="24">24 dtk</option>
+              </select>
+            </div>
+            <div class="input-group input-group-sm" style="width: auto;">
+              <span class="input-group-text genshin-input-group-text small">+Favonius</span>
+              <select id="erFavoniusSelect" class="form-select form-select-sm genshin-select" style="width: 68px;">
+                <option value="0" selected>0</option>
+                <option value="1">+1</option>
+                <option value="2">+2</option>
+                <option value="3">+3</option>
+              </select>
+            </div>
+            <button type="button" class="btn btn-sm btn-outline-info" id="btnRecalcEr">
+              <i class="bi bi-calculator me-1"></i>Hitung ER
+            </button>
+          </div>
+        </div>
+
+        <div id="erResultsContainer" class="small text-muted text-center py-2">
+          Pilih karakter di slot party di atas untuk melihat kalkulasi kebutuhan ER &amp; status loadout.
+        </div>
+        <div id="loadoutIssuesContainer" class="mt-2 d-none"></div>
+      </div>
+
     </div>
   </div>
 
@@ -175,6 +222,10 @@
         </p>
       </div>
       <div class="d-flex flex-wrap align-items-center gap-2">
+        <button type="button" class="btn btn-sm btn-outline-danger" data-bs-toggle="modal" data-bs-target="#modalCompareTwoTeams"
+                title="Cek apakah ada bentrok karakter atau senjata kosong antara 2 tim untuk Spiral Abyss">
+          <i class="bi bi-shield-exclamation me-1"></i>Cek Bentrok 2 Tim Abyss
+        </button>
         <a href="{{ route('party.export-all-md', ['account_id' => $selectedAccountId]) }}"
            class="btn btn-sm btn-outline-info"
            id="btnExportAllPartyMd"
@@ -4997,7 +5048,217 @@
     if (val === null || val === undefined) return '0';
     return Number(val).toLocaleString('id-ID');
   }
+
+  // ─── ER CALCULATOR & ANTI-BENTROK 2 TIM ABYSS ──────────
+  let erDebounceTimer = null;
+  function runPartyErOptimization() {
+    const charIds = (partyState.slots || []).filter(Boolean).map(c => c.id);
+    const box = document.getElementById('erResultsContainer');
+    const issuesBox = document.getElementById('loadoutIssuesContainer');
+    if (!box) return;
+
+    if (charIds.length === 0) {
+      box.innerHTML = '<div class="small text-muted text-center py-2">Pilih karakter di slot party di atas untuk melihat kalkulasi kebutuhan ER &amp; status loadout.</div>';
+      if (issuesBox) { issuesBox.classList.add('d-none'); issuesBox.innerHTML = ''; }
+      return;
+    }
+
+    const accountId = document.getElementById('selectGameAccount')?.value || '';
+    const rotation = parseInt(document.getElementById('erRotationSelect')?.value || 20, 10);
+    const favProcs = parseInt(document.getElementById('erFavoniusSelect')?.value || 0, 10);
+
+    box.innerHTML = '<div class="small text-info text-center py-2"><span class="spinner-border spinner-border-sm me-2"></span>Menghitung kebutuhan Energy Recharge &amp; cek loadout...</div>';
+
+    fetch('{{ route("party.analyze-optimization") }}', {
+      method: 'POST',
+      headers: {
+        'Content-Type': 'application/json',
+        'Accept': 'application/json',
+        'X-CSRF-TOKEN': csrfToken
+      },
+      body: JSON.stringify({
+        character_ids: charIds,
+        game_account_id: accountId || null,
+        rotation_seconds: rotation,
+        favonius_procs: favProcs
+      })
+    })
+    .then(res => res.json())
+    .then(data => {
+      if (!data.success) return;
+      const rows = data.er_analysis || [];
+      let html = `<div class="row g-2">`;
+      rows.forEach(r => {
+        const badgeCls = r.badge === 'success' ? 'bg-success' : (r.badge === 'warning' ? 'bg-warning text-dark' : 'bg-danger');
+        html += `
+          <div class="col-12 col-md-6">
+            <div class="p-2 rounded d-flex align-items-center justify-content-between gap-2" style="background: rgba(255,255,255,0.03); border: 1px solid rgba(255,255,255,0.08);">
+              <div class="d-flex align-items-center gap-2 overflow-hidden">
+                <img src="${escapeHtml(r.icon_url || '')}" alt="" style="width:36px;height:36px;border-radius:50%;object-fit:cover;border:1px solid rgba(200,170,110,0.4);" onerror="this.style.display='none'">
+                <div class="overflow-hidden">
+                  <div class="fw-bold text-white small text-truncate">${escapeHtml(r.name)} <span class="text-secondary fw-normal">(Q: ${r.burst_cost})</span></div>
+                  <div class="small" style="font-size:0.72rem; color:#94a3b8;">${escapeHtml(r.note)}</div>
+                </div>
+              </div>
+              <div class="text-end flex-shrink-0">
+                <span class="badge ${badgeCls}" style="font-size:0.72rem;">Butuh ${r.required_er}%</span>
+                <div class="small mt-1" style="font-size:0.7rem; color:#cbd5e1;">
+                  Aktual: <strong>${r.has_inv_data ? r.actual_er + '%' : 'N/A'}</strong>
+                </div>
+              </div>
+            </div>
+          </div>`;
+      });
+      html += `</div>`;
+      if (data.favonius_auto > 0 || data.electro_res) {
+        html += `<div class="small mt-2 text-info" style="font-size:0.74rem;">
+          <i class="bi bi-info-circle me-1"></i>Terdeteksi otomatis: ${data.favonius_auto} senjata Favonius${data.electro_res ? ' + Electro Resonance' : ''} (Total ${data.favonius_total} proc Favonius).
+        </div>`;
+      }
+      box.innerHTML = html;
+
+      const issues = data.loadout_issues || [];
+      if (issuesBox) {
+        if (issues.length > 0) {
+          let iHtml = `<div class="p-2 rounded" style="background: rgba(245,158,11,0.08); border: 1px solid rgba(245,158,11,0.3);">
+            <div class="small fw-bold text-warning mb-1"><i class="bi bi-exclamation-triangle-fill me-1"></i>Catatan Kelengkapan Loadout (${issues.length})</div>`;
+          issues.forEach(it => {
+            iHtml += `<div class="small mb-1" style="color:#e2e8f0; font-size:0.75rem;">
+              &bull; <strong>${escapeHtml(it.message)}</strong> <span class="text-info">${escapeHtml(it.suggestion)}</span>
+            </div>`;
+          });
+          iHtml += `</div>`;
+          issuesBox.innerHTML = iHtml;
+          issuesBox.classList.remove('d-none');
+        } else {
+          issuesBox.classList.add('d-none');
+          issuesBox.innerHTML = '';
+        }
+      }
+    })
+    .catch(err => {
+      console.error('ER optimization error:', err);
+      box.innerHTML = '<div class="small text-danger text-center py-2">Gagal menghitung ER. Coba klik tombol Hitung ER lagi.</div>';
+    });
+  }
+
+  function scheduleErRecalc() {
+    clearTimeout(erDebounceTimer);
+    erDebounceTimer = setTimeout(runPartyErOptimization, 250);
+  }
+
+  document.getElementById('btnRecalcEr')?.addEventListener('click', runPartyErOptimization);
+  document.getElementById('erRotationSelect')?.addEventListener('change', runPartyErOptimization);
+  document.getElementById('erFavoniusSelect')?.addEventListener('change', runPartyErOptimization);
+  document.getElementById('selectGameAccount')?.addEventListener('change', scheduleErRecalc);
+
+  // Hook otomatis saat slot berubah melalui MutationObserver pada #slotFilledCount
+  const slotCounterNode = document.getElementById('slotFilledCount');
+  if (slotCounterNode) {
+    new MutationObserver(scheduleErRecalc).observe(slotCounterNode, { childList: true, characterData: true, subtree: true });
+  }
+
+  // Handler Modal Cek Bentrok 2 Tim Spiral Abyss
+  document.getElementById('modalCompareTwoTeams')?.addEventListener('show.bs.modal', function() {
+    const sel1 = document.getElementById('compareTeam1Select');
+    const sel2 = document.getElementById('compareTeam2Select');
+    if (!sel1 || !sel2) return;
+    const parties = window.savedParties || [];
+    let opts = '<option value="">-- Pilih Party Tersimpan --</option>';
+    parties.forEach(p => {
+      const names = (p.characters || []).map(c => c.name).join(', ');
+      opts += `<option value="${p.id}">${escapeHtml(p.name)} (${escapeHtml(names)})</option>`;
+    });
+    sel1.innerHTML = opts;
+    sel2.innerHTML = opts;
+    if (parties.length >= 2) {
+      sel1.value = parties[0].id;
+      sel2.value = parties[1].id;
+    }
+  });
+
+  document.getElementById('btnRunCompareTwoTeams')?.addEventListener('click', function() {
+    const t1 = document.getElementById('compareTeam1Select')?.value;
+    const t2 = document.getElementById('compareTeam2Select')?.value;
+    const out = document.getElementById('compareTwoTeamsResult');
+    if (!t1 || !t2 || t1 === t2) {
+      out.innerHTML = '<div class="alert alert-warning small py-2 mb-0">Pilih 2 party yang berbeda untuk dibandingkan.</div>';
+      return;
+    }
+    const accountId = document.getElementById('selectGameAccount')?.value || '';
+    out.innerHTML = '<div class="text-center small text-info py-3"><span class="spinner-border spinner-border-sm me-2"></span>Memeriksa bentrok karakter &amp; senjata...</div>';
+
+    fetch('{{ route("party.compare-two-teams") }}', {
+      method: 'POST',
+      headers: {
+        'Content-Type': 'application/json',
+        'Accept': 'application/json',
+        'X-CSRF-TOKEN': csrfToken
+      },
+      body: JSON.stringify({ team1_id: t1, team2_id: t2, game_account_id: accountId || null })
+    })
+    .then(res => res.json())
+    .then(data => {
+      if (!data.success) {
+        out.innerHTML = `<div class="alert alert-danger small py-2 mb-0">${escapeHtml(data.message || 'Gagal memeriksa.')}</div>`;
+        return;
+      }
+      const alertCls = data.is_clean ? 'alert-success' : 'alert-danger';
+      let html = `<div class="alert ${alertCls} small py-2 mb-3 fw-bold">
+        <i class="bi ${data.is_clean ? 'bi-check-circle-fill' : 'bi-exclamation-octagon-fill'} me-1"></i>${escapeHtml(data.status_message)}
+      </div>`;
+      if ((data.conflicts || []).length > 0) {
+        data.conflicts.forEach(c => {
+          const border = c.severity === 'danger' ? 'rgba(239,68,68,0.45)' : 'rgba(245,158,11,0.45)';
+          html += `<div class="p-2 rounded mb-2" style="background: rgba(255,255,255,0.03); border: 1px solid ${border};">
+            <div class="fw-bold small ${c.severity === 'danger' ? 'text-danger' : 'text-warning'}">${escapeHtml(c.title)}</div>
+            <div class="small text-light" style="font-size:0.78rem;">${escapeHtml(c.detail)}</div>
+            <div class="small text-info mt-1" style="font-size:0.75rem;"><i class="bi bi-lightbulb-fill me-1"></i>${escapeHtml(c.suggestion)}</div>
+          </div>`;
+        });
+      }
+      out.innerHTML = html;
+    })
+    .catch(() => {
+      out.innerHTML = '<div class="alert alert-danger small py-2 mb-0">Gagal menghubungi server.</div>';
+    });
+  });
 </script>
 @endpush
+
+{{-- MODAL CEK BENTROK 2 TIM SPIRAL ABYSS --}}
+<div class="modal fade" id="modalCompareTwoTeams" tabindex="-1" aria-hidden="true">
+  <div class="modal-dialog modal-lg modal-dialog-centered">
+    <div class="modal-content genshin-panel-card border-gold-glow">
+      <div class="modal-header border-bottom-genshin">
+        <h5 class="modal-title text-gold font-display">
+          <i class="bi bi-shield-exclamation me-2 text-danger"></i>Cek Anti-Bentrok 2 Tim Spiral Abyss
+        </h5>
+        <button type="button" class="btn-close btn-close-white" data-bs-dismiss="modal"></button>
+      </div>
+      <div class="modal-body">
+        <p class="small text-secondary mb-3">
+          Pilih 2 party tersimpan untuk Babak 1 &amp; Babak 2 guna mendeteksi bentrok karakter atau senjata yang belum terpasang beserta saran penggantinya dari inventori.
+        </p>
+        <div class="row g-2 mb-3">
+          <div class="col-12 col-md-6">
+            <label class="form-label small text-info fw-bold">Tim Babak 1 (First Half)</label>
+            <select id="compareTeam1Select" class="form-select form-select-sm genshin-select"></select>
+          </div>
+          <div class="col-12 col-md-6">
+            <label class="form-label small text-warning fw-bold">Tim Babak 2 (Second Half)</label>
+            <select id="compareTeam2Select" class="form-select form-select-sm genshin-select"></select>
+          </div>
+        </div>
+        <button type="button" class="btn btn-warning btn-sm fw-bold mb-3 w-100" id="btnRunCompareTwoTeams"
+                style="background: linear-gradient(135deg, #c8aa6e, #dfc085); border: none; color: #111827;">
+          <i class="bi bi-search me-1"></i>Periksa Bentrok Sekarang
+        </button>
+        <div id="compareTwoTeamsResult"></div>
+      </div>
+    </div>
+  </div>
+</div>
+
 @include('partials.character-detail-modal')
 @endsection

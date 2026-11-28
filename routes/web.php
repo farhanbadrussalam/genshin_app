@@ -178,6 +178,8 @@ Route::middleware('auth')->group(function () {
         Route::post('/recommend-teams', [\App\Http\Controllers\PartyAnalyzerController::class, 'recommendTeams'])->name('recommend-teams');
         Route::get('/export-all-md', [\App\Http\Controllers\PartyAnalyzerController::class, 'exportAllPartyMd'])->name('export-all-md');
         Route::get('/export-all-json', [\App\Http\Controllers\PartyAnalyzerController::class, 'exportAllPartyJson'])->name('export-all-json');
+        Route::post('/analyze-optimization', [\App\Http\Controllers\PartyAnalyzerController::class, 'analyzeOptimization'])->name('analyze-optimization');
+        Route::post('/compare-two-teams', [\App\Http\Controllers\PartyAnalyzerController::class, 'compareTwoTeams'])->name('compare-two-teams');
 
         // Benchmarks & AI Export
         Route::post('/scan-benchmark', [\App\Http\Controllers\PartyAnalyzerController::class, 'scanBenchmarkAjax'])->name('scan-benchmark');
@@ -189,6 +191,31 @@ Route::middleware('auth')->group(function () {
         Route::post('/benchmarks/{partyBenchmark}/chat', [\App\Http\Controllers\PartyAnalyzerController::class, 'chatBenchmark'])->name('benchmarks.chat');
         Route::get('/benchmarks/{partyBenchmark}/download-md', [\App\Http\Controllers\PartyAnalyzerController::class, 'downloadBenchmarkMarkdown'])->name('benchmarks.download-md');
         Route::get('/benchmarks/{partyBenchmark}/download-json', [\App\Http\Controllers\PartyAnalyzerController::class, 'downloadBenchmarkJson'])->name('benchmarks.download-json');
+    });
+
+    // ─── Wish Tracker & Primogem Savings Calculator ───────────────────────────
+    Route::prefix('wish-tracker')->name('wish-tracker.')->group(function () {
+        Route::get('/', [\App\Http\Controllers\WishTrackerController::class, 'index'])->name('index');
+        Route::post('/wish', [\App\Http\Controllers\WishTrackerController::class, 'storeWish'])->name('store-wish');
+        Route::post('/import', [\App\Http\Controllers\WishTrackerController::class, 'importWishes'])->name('import');
+        Route::delete('/wish/{wishRecord}', [\App\Http\Controllers\WishTrackerController::class, 'destroyWish'])->name('destroy-wish');
+        Route::post('/plan', [\App\Http\Controllers\WishTrackerController::class, 'savePlan'])->name('save-plan');
+        Route::delete('/plan/{plan}', [\App\Http\Controllers\WishTrackerController::class, 'destroyPlan'])->name('destroy-plan');
+    });
+
+    // ─── Artifact Strongbox & Trash Advisor ───────────────────────────────────
+    Route::prefix('artifact-advisor')->name('artifact-advisor.')->group(function () {
+        Route::get('/', [\App\Http\Controllers\ArtifactAdvisorController::class, 'index'])->name('index');
+    });
+
+    // ─── Redeem Code Tracker & Vercel Auto Check-In Status ────────────────────
+    Route::prefix('redeem-codes')->name('redeem-codes.')->group(function () {
+        Route::get('/', [\App\Http\Controllers\RedeemCodeController::class, 'index'])->name('index');
+        Route::post('/', [\App\Http\Controllers\RedeemCodeController::class, 'store'])->name('store');
+        Route::post('/sync', [\App\Http\Controllers\RedeemCodeController::class, 'syncOnline'])->name('sync');
+        Route::post('/{redeemCode}/toggle-claimed', [\App\Http\Controllers\RedeemCodeController::class, 'toggleClaimed'])->name('toggle-claimed');
+        Route::post('/{redeemCode}/toggle-active', [\App\Http\Controllers\RedeemCodeController::class, 'toggleActive'])->name('toggle-active');
+        Route::delete('/{redeemCode}', [\App\Http\Controllers\RedeemCodeController::class, 'destroy'])->name('destroy');
     });
 
     // ─── Spiral Abyss Tracker & Active Lineup ─────────────────────────────────

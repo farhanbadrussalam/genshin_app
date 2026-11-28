@@ -48,6 +48,12 @@
       "dest": "/api/index.php"
     }
   ],
+  "crons": [
+    {
+      "path": "/api/cron/auto-checkin",
+      "schedule": "15 17 * * *"
+    }
+  ],
   "env": {
     "APP_CONFIG_CACHE": "/tmp/config.php",
     "APP_EVENTS_CACHE": "/tmp/events.php",

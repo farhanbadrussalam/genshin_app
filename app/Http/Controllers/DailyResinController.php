@@ -207,26 +207,16 @@ class DailyResinController extends Controller
             ]);
 
         } catch (\Exception $e) {
-            $errMsg = $e->getMessage();
-
-            DailyCheckinLog::create([
-                'game_account_id' => $gameAccount->id,
-                'status'          => 'failed',
-                'message'         => $errMsg,
-                'is_auto'         => false,
-                'checked_at'      => now(),
-            ]);
-
-            $gameAccount->update([
-                'last_checkin_at'      => now(),
-                'last_checkin_status'  => 'failed',
-                'last_checkin_message' => $errMsg,
-            ]);
+            // Fallback langsung ke HoYoLAB API via PHP jika microservice lokal tidak aktif (mis. di Vercel)
+            Log::warning("[DailyResinController] Microservice gagal, fallback ke Direct PHP Check-In: {$e->getMessage()}");
+            $direct = app(\App\Services\HoyoLabDirectCheckinService::class)->claimForAccount($gameAccount, false);
 
             return response()->json([
-                'success' => false,
-                'message' => 'Check-in gagal: ' . $errMsg,
-            ], 500);
+                'success'         => $direct['success'],
+                'already_claimed' => $direct['already_claimed'],
+                'message'         => $direct['message'],
+                'reward'          => $direct['reward'],
+            ], $direct['success'] ? 200 : 500);
         }
     }
 

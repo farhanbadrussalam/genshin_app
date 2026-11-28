@@ -1,9 +1,9 @@
 @php
     $activeGame = session('active_game');
     $isGenshinRoute = request()->routeIs(
-        'inventory.*', 'character.*', 'weapon.*', 'artifact.*', 'artifact-scoring.*',
-        'enemy.*', 'material.*', 'family.*', 'task.*', 'calculator.*', 'party.*',
-        'daily-resin.*', 'farming-planner.*', 'build-planner.*', 'settings.*'
+        'inventory.*', 'character.*', 'weapon.*', 'artifact.*', 'artifact-scoring.*', 'artifact-advisor.*',
+        'enemy.*', 'material.*', 'family.*', 'task.*', 'calculator.*', 'party.*', 'spiral-abyss.*',
+        'wish-tracker.*', 'redeem-codes.*', 'daily-resin.*', 'farming-planner.*', 'build-planner.*', 'settings.*'
     );
     if ($isGenshinRoute && !$activeGame) {
         session(['active_game' => 'genshin_impact']);
@@ -62,7 +62,7 @@
 
           {{-- Dropdown Inventori --}}
           <li class="nav-item dropdown">
-            <a class="nav-link dropdown-toggle {{ request()->routeIs('inventory.*', 'artifact-scoring.*') && !request()->routeIs('inventory.dashboard') ? 'active' : '' }}" 
+            <a class="nav-link dropdown-toggle {{ request()->routeIs('inventory.*', 'artifact-scoring.*', 'artifact-advisor.*') && !request()->routeIs('inventory.dashboard') ? 'active' : '' }}" 
                href="#" role="button" data-bs-toggle="dropdown" aria-expanded="false">
               <i class="bi bi-backpack-fill me-1 text-gold"></i>Inventori
             </a>
@@ -88,6 +88,11 @@
                 </a>
               </li>
               <li>
+                <a class="dropdown-item {{ request()->routeIs('artifact-advisor.*') ? 'active' : '' }}" href="{{ route('artifact-advisor.index') }}">
+                  <i class="bi bi-recycle me-2 text-success"></i>Strongbox &amp; Trash Advisor
+                </a>
+              </li>
+              <li>
                 <a class="dropdown-item {{ request()->routeIs('inventory.compare') ? 'active' : '' }}" href="{{ route('inventory.compare') }}">
                   <i class="bi bi-arrow-left-right me-2 text-warning"></i>Komparasi Build 2 Akun
                 </a>
@@ -108,11 +113,21 @@
 
           {{-- Dropdown Planner & Tools --}}
           <li class="nav-item dropdown">
-            <a class="nav-link dropdown-toggle {{ request()->routeIs('task.*', 'build-planner.*', 'farming-planner.*', 'calculator.*', 'party.*', 'spiral-abyss.*') ? 'active' : '' }}" 
+            <a class="nav-link dropdown-toggle {{ request()->routeIs('task.*', 'build-planner.*', 'farming-planner.*', 'calculator.*', 'party.*', 'spiral-abyss.*', 'wish-tracker.*', 'redeem-codes.*') ? 'active' : '' }}" 
                href="#" role="button" data-bs-toggle="dropdown" aria-expanded="false">
               <i class="bi bi-kanban-fill me-1 text-gold"></i>Planner & Tools
             </a>
             <ul class="dropdown-menu dropdown-menu-dark border-secondary shadow-lg">
+              <li>
+                <a class="dropdown-item {{ request()->routeIs('wish-tracker.*') ? 'active' : '' }}" href="{{ route('wish-tracker.index') }}">
+                  <i class="bi bi-stars me-2 text-warning"></i>Wish &amp; Primogem Tracker
+                </a>
+              </li>
+              <li>
+                <a class="dropdown-item {{ request()->routeIs('redeem-codes.*') ? 'active' : '' }}" href="{{ route('redeem-codes.index') }}">
+                  <i class="bi bi-gift-fill me-2 text-info"></i>Redeem Code &amp; Auto Check-In
+                </a>
+              </li>
               <li>
                 <a class="dropdown-item {{ request()->routeIs('spiral-abyss.*') ? 'active' : '' }}" href="{{ route('spiral-abyss.index') }}">
                   <i class="bi bi-stars me-2" style="color: #c084fc;"></i>Spiral Abyss Aktif

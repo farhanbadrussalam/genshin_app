@@ -17,3 +17,7 @@ use Illuminate\Support\Facades\Route;
 Route::middleware('auth:sanctum')->get('/user', function (Request $request) {
     return $request->user();
 });
+
+// ─── Vercel Cron Job: HoYoLAB Auto Check-In Harian ────────────────────────────
+Route::get('/cron/auto-checkin', [\App\Http\Controllers\CronController::class, 'autoCheckin'])
+    ->name('api.cron.auto-checkin');

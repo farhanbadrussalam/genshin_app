@@ -626,6 +626,55 @@ class PartyAnalyzerController extends Controller
     }
 
     /**
+     * Endpoint AJAX: Hitung Energy Recharge (ER) Calculator & Cek Kelengkapan Loadout untuk party aktif
+     */
+    public function analyzeOptimization(Request $request, \App\Services\PartyOptimizationService $optimizer): JsonResponse
+    {
+        $validated = $request->validate([
+            'character_ids'    => 'required|array|min:1|max:4',
+            'character_ids.*'  => 'integer|exists:characters,id',
+            'game_account_id'  => 'nullable',
+            'rotation_seconds' => 'nullable|integer|min:12|max:30',
+            'favonius_procs'   => 'nullable|integer|min:0|max:6',
+            'enemy_particles'  => 'nullable|numeric|min:0|max:12',
+        ]);
+
+        $rawAcc = $validated['game_account_id'] ?? null;
+        $accountId = ($rawAcc === 'all' || empty($rawAcc)) ? null : (int) $rawAcc;
+
+        $result = $optimizer->analyzeParty(
+            array_map('intval', $validated['character_ids']),
+            $accountId,
+            (int) ($validated['rotation_seconds'] ?? 20),
+            (int) ($validated['favonius_procs'] ?? 0),
+            (float) ($validated['enemy_particles'] ?? 3.0)
+        );
+
+        return response()->json(array_merge(['success' => true], $result));
+    }
+
+    /**
+     * Endpoint AJAX: Cek Anti-Bentrok 2 Tim Spiral Abyss (Karakter & Senjata)
+     */
+    public function compareTwoTeams(Request $request, \App\Services\PartyOptimizationService $optimizer): JsonResponse
+    {
+        $validated = $request->validate([
+            'team1_id'        => 'required|integer|exists:saved_parties,id',
+            'team2_id'        => 'required|integer|exists:saved_parties,id|different:team1_id',
+            'game_account_id' => 'nullable',
+        ]);
+
+        $team1 = SavedParty::findOrFail($validated['team1_id']);
+        $team2 = SavedParty::findOrFail($validated['team2_id']);
+        $rawAcc = $validated['game_account_id'] ?? $team1->game_account_id ?? $team2->game_account_id;
+        $accountId = ($rawAcc === 'all' || empty($rawAcc)) ? null : (int) $rawAcc;
+
+        $result = $optimizer->compareTwoTeams($team1, $team2, $accountId);
+
+        return response()->json(array_merge(['success' => true], $result));
+    }
+
+    /**
      * Ambil daftar lengkap karakter yang DIMILIKI user dari tabel inventory_characters
      * beserta senjata dan set artefak yang sedang dipasang.
      */
