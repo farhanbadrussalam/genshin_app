@@ -543,6 +543,458 @@
         box-shadow: 0 20px 60px rgba(0, 0, 0, 0.85);
     }
 
+    /* ── Altitude Filter & Layered Exploration UI ────────────────────────── */
+    .imap-alt-group {
+        display: grid;
+        grid-template-columns: repeat(3, 1fr);
+        gap: 0.28rem;
+        margin-bottom: 0.5rem;
+    }
+
+    .imap-alt-btn {
+        font-size: 0.69rem;
+        padding: 0.26rem 0.35rem;
+        border-radius: 7px;
+        border: 1px solid rgba(255, 255, 255, 0.12);
+        background: rgba(255, 255, 255, 0.04);
+        color: #cbd5e1;
+        cursor: pointer;
+        transition: all 0.15s ease;
+        white-space: nowrap;
+        text-align: center;
+    }
+
+    .imap-alt-btn:hover {
+        border-color: rgba(167, 139, 250, 0.55);
+        color: #fff;
+    }
+
+    .imap-alt-btn.active {
+        background: rgba(139, 92, 246, 0.24);
+        border-color: #a78bfa;
+        color: #ede9fe;
+        font-weight: 600;
+    }
+
+    .imap-layer-btn {
+        background: rgba(15, 20, 35, 0.92);
+        border: 1px solid rgba(167, 139, 250, 0.52);
+        color: #ddd6fe;
+        border-radius: 10px;
+        padding: 0.4rem 0.7rem;
+        font-size: 0.82rem;
+        box-shadow: 0 4px 14px rgba(0, 0, 0, 0.45);
+        transition: all 0.16s ease;
+        display: inline-flex;
+        align-items: center;
+        gap: 0.35rem;
+    }
+
+    .imap-layer-btn:hover {
+        border-color: #c4b5fd;
+        color: #fff;
+        background: rgba(109, 40, 217, 0.35);
+    }
+
+    .imap-layer-btn.active {
+        background: linear-gradient(135deg, #6d28d9, #0ea5e9);
+        border-color: #c4b5fd;
+        color: #fff;
+        font-weight: 600;
+        box-shadow: 0 0 18px rgba(139, 92, 246, 0.55);
+    }
+
+    .imap-layer-btn .badge {
+        font-size: 0.66rem;
+        background: rgba(255, 255, 255, 0.16);
+        color: #f8fafc;
+    }
+
+    /* Dim overworld tiles cleanly when an underground floor overlay is active */
+    #leaflet-map.imap-layered-active .leaflet-tile-pane {
+        opacity: 0.38;
+        filter: saturate(0.58) brightness(0.7);
+        transition: opacity 0.25s ease, filter 0.25s ease;
+    }
+
+    /* Corner badge on underground / underwater regular pins */
+    .imap-pin-layer-tag {
+        position: absolute;
+        left: -5px;
+        bottom: -5px;
+        width: 15px;
+        height: 15px;
+        border-radius: 50%;
+        font-size: 8px;
+        font-weight: 800;
+        display: flex;
+        align-items: center;
+        justify-content: center;
+        border: 1.5px solid #0f172a;
+        box-shadow: 0 1px 4px rgba(0, 0, 0, 0.7);
+    }
+
+    .imap-pin-layer-tag.sign-underground {
+        background: #8b5cf6;
+        color: #f5f3ff;
+    }
+
+    .imap-pin-layer-tag.sign-underwater {
+        background: #06b6d4;
+        color: #ecfeff;
+    }
+
+    .imap-pin-layer-tag.sign-submerged {
+        background: #0284c7;
+        color: #e0f2fe;
+    }
+
+    .imap-pin.is-other-floor {
+        opacity: 0.24 !important;
+        filter: grayscale(65%);
+        transform: scale(0.86);
+    }
+
+    .imap-pin.is-active-floor {
+        box-shadow: 0 0 0 2px rgba(167, 139, 250, 0.55), 0 3px 10px rgba(0, 0, 0, 0.75);
+    }
+
+    /* On-map clickable Layered Zone badge */
+    .imap-zone-pin {
+        display: inline-flex;
+        align-items: center;
+        gap: 3px;
+        padding: 3px 7px;
+        border-radius: 99px;
+        background: rgba(15, 23, 42, 0.92);
+        border: 1.5px solid #a78bfa;
+        color: #ede9fe;
+        font-size: 10px;
+        font-weight: 700;
+        white-space: nowrap;
+        box-shadow: 0 3px 10px rgba(0, 0, 0, 0.75), 0 0 10px rgba(139, 92, 246, 0.35);
+        transform: translate(-50%, -50%);
+        cursor: pointer;
+        transition: transform 0.15s ease, border-color 0.15s ease, background 0.15s ease;
+    }
+
+    .imap-zone-pin:hover {
+        transform: translate(-50%, -50%) scale(1.12);
+        background: #5b21b6;
+        border-color: #ffd700;
+        color: #fff;
+        z-index: 9500 !important;
+    }
+
+    .imap-zone-pin.is-current-zone {
+        background: linear-gradient(135deg, #6d28d9, #0284c7);
+        border-color: #ffd700;
+        color: #fff;
+    }
+
+    /* Drawer Daftar Zona Berlapis */
+    .imap-layer-drawer {
+        position: absolute;
+        top: 58px;
+        left: 12px;
+        width: 340px;
+        max-width: calc(100% - 24px);
+        max-height: calc(100% - 82px);
+        z-index: 640;
+        background: rgba(14, 19, 34, 0.96);
+        border: 1px solid rgba(167, 139, 250, 0.45);
+        border-radius: 14px;
+        box-shadow: 0 16px 40px rgba(0, 0, 0, 0.78);
+        backdrop-filter: blur(10px);
+        display: none;
+        flex-direction: column;
+        overflow: hidden;
+    }
+
+    .imap-layer-drawer.open {
+        display: flex;
+    }
+
+    .imap-layer-drawer-header {
+        padding: 0.65rem 0.8rem;
+        border-bottom: 1px solid rgba(255, 255, 255, 0.09);
+        background: rgba(109, 40, 217, 0.14);
+    }
+
+    .imap-layer-drawer-list {
+        flex: 1;
+        overflow-y: auto;
+        padding: 0.45rem;
+        display: flex;
+        flex-direction: column;
+        gap: 0.35rem;
+    }
+
+    .imap-layer-drawer-list::-webkit-scrollbar,
+    .imap-entrance-body::-webkit-scrollbar,
+    .imap-floor-list::-webkit-scrollbar {
+        width: 5px;
+    }
+    .imap-layer-drawer-list::-webkit-scrollbar-thumb,
+    .imap-entrance-body::-webkit-scrollbar-thumb,
+    .imap-floor-list::-webkit-scrollbar-thumb {
+        background: rgba(167, 139, 250, 0.4);
+        border-radius: 99px;
+    }
+
+    .imap-zone-card {
+        width: 100%;
+        text-align: left;
+        padding: 0.5rem 0.65rem;
+        border-radius: 9px;
+        border: 1px solid rgba(255, 255, 255, 0.08);
+        background: rgba(255, 255, 255, 0.035);
+        color: #e2e8f0;
+        cursor: pointer;
+        transition: all 0.15s ease;
+    }
+
+    .imap-zone-card:hover {
+        background: rgba(139, 92, 246, 0.16);
+        border-color: rgba(167, 139, 250, 0.55);
+    }
+
+    .imap-zone-card.active {
+        background: rgba(139, 92, 246, 0.26);
+        border-color: #c4b5fd;
+    }
+
+    /* Floating Floor Switcher Dock (Genshin Impact multi-layer style) */
+    .imap-floor-dock {
+        position: absolute;
+        right: 14px;
+        bottom: 18px;
+        width: 285px;
+        max-width: calc(100% - 28px);
+        z-index: 650;
+        background: rgba(13, 19, 34, 0.95);
+        border: 1px solid rgba(167, 139, 250, 0.52);
+        border-radius: 14px;
+        box-shadow: 0 14px 36px rgba(0, 0, 0, 0.78);
+        backdrop-filter: blur(10px);
+        display: none;
+        flex-direction: column;
+        overflow: hidden;
+    }
+
+    .imap-floor-dock.open {
+        display: flex;
+    }
+
+    .imap-floor-dock-head {
+        padding: 0.6rem 0.75rem;
+        background: linear-gradient(135deg, rgba(109, 40, 217, 0.34), rgba(14, 165, 233, 0.18));
+        border-bottom: 1px solid rgba(255, 255, 255, 0.09);
+    }
+
+    .imap-floor-list {
+        max-height: 225px;
+        overflow-y: auto;
+        padding: 0.45rem;
+        display: flex;
+        flex-direction: column;
+        gap: 0.3rem;
+    }
+
+    .imap-floor-item {
+        display: flex;
+        align-items: center;
+        justify-content: space-between;
+        gap: 0.45rem;
+        width: 100%;
+        padding: 0.42rem 0.58rem;
+        border-radius: 8px;
+        border: 1px solid rgba(255, 255, 255, 0.09);
+        background: rgba(255, 255, 255, 0.04);
+        color: #cbd5e1;
+        font-size: 0.76rem;
+        cursor: pointer;
+        text-align: left;
+        transition: all 0.15s ease;
+    }
+
+    .imap-floor-item:hover {
+        border-color: rgba(167, 139, 250, 0.55);
+        background: rgba(139, 92, 246, 0.14);
+        color: #fff;
+    }
+
+    .imap-floor-item.active {
+        background: rgba(139, 92, 246, 0.3);
+        border-color: #c4b5fd;
+        color: #fff;
+        font-weight: 600;
+    }
+
+    .imap-floor-code {
+        display: inline-flex;
+        align-items: center;
+        justify-content: center;
+        min-width: 28px;
+        padding: 0.1rem 0.32rem;
+        border-radius: 6px;
+        font-size: 0.67rem;
+        font-weight: 700;
+        background: rgba(167, 139, 250, 0.22);
+        color: #ddd6fe;
+        flex-shrink: 0;
+    }
+
+    .imap-floor-item.active .imap-floor-code {
+        background: #ffd700;
+        color: #111827;
+    }
+
+    .imap-floor-dock-foot {
+        padding: 0.5rem 0.7rem 0.6rem;
+        border-top: 1px solid rgba(255, 255, 255, 0.08);
+        background: rgba(10, 14, 25, 0.72);
+    }
+
+    /* Panel Petunjuk Akses Masuk (Entrance Guidance) */
+    .imap-entrance-panel {
+        position: absolute;
+        top: 56px;
+        right: 14px;
+        width: 345px;
+        max-width: calc(100% - 28px);
+        max-height: calc(100% - 80px);
+        z-index: 660;
+        background: rgba(13, 19, 34, 0.97);
+        border: 1px solid rgba(56, 189, 248, 0.55);
+        border-radius: 14px;
+        box-shadow: 0 16px 42px rgba(0, 0, 0, 0.82);
+        backdrop-filter: blur(10px);
+        display: none;
+        flex-direction: column;
+        overflow: hidden;
+    }
+
+    .imap-entrance-panel.open {
+        display: flex;
+    }
+
+    .imap-entrance-head {
+        padding: 0.65rem 0.8rem;
+        background: linear-gradient(135deg, rgba(2, 132, 199, 0.34), rgba(109, 40, 217, 0.24));
+        border-bottom: 1px solid rgba(255, 255, 255, 0.1);
+    }
+
+    .imap-entrance-body {
+        flex: 1;
+        overflow-y: auto;
+        padding: 0.55rem 0.65rem 0.75rem;
+        display: flex;
+        flex-direction: column;
+        gap: 0.55rem;
+    }
+
+    .imap-entrance-card {
+        background: rgba(255, 255, 255, 0.035);
+        border: 1px solid rgba(255, 255, 255, 0.1);
+        border-radius: 10px;
+        padding: 0.58rem 0.68rem;
+        transition: border-color 0.15s ease, background 0.15s ease;
+    }
+
+    .imap-entrance-card.is-selected {
+        border-color: #38bdf8;
+        background: rgba(56, 189, 248, 0.1);
+    }
+
+    .imap-entrance-num {
+        display: inline-flex;
+        align-items: center;
+        justify-content: center;
+        width: 22px;
+        height: 22px;
+        border-radius: 50%;
+        background: #0284c7;
+        color: #fff;
+        font-size: 0.68rem;
+        font-weight: 800;
+        flex-shrink: 0;
+    }
+
+    /* Pulsing Entrance & Waypoint Guide Pins on Map */
+    @keyframes imapPulseRing {
+        0% { box-shadow: 0 0 0 0 rgba(56, 189, 248, 0.75), 0 3px 12px rgba(0, 0, 0, 0.8); }
+        70% { box-shadow: 0 0 0 12px rgba(56, 189, 248, 0), 0 3px 12px rgba(0, 0, 0, 0.8); }
+        100% { box-shadow: 0 0 0 0 rgba(56, 189, 248, 0), 0 3px 12px rgba(0, 0, 0, 0.8); }
+    }
+
+    .imap-entrance-pin {
+        width: 36px;
+        height: 36px;
+        border-radius: 50%;
+        background: linear-gradient(135deg, #0369a1, #4f46e5);
+        border: 2.5px solid #38bdf8;
+        display: flex;
+        align-items: center;
+        justify-content: center;
+        position: relative;
+        animation: imapPulseRing 1.9s infinite;
+        cursor: pointer;
+    }
+
+    .imap-entrance-pin img {
+        width: 22px;
+        height: 22px;
+        object-fit: contain;
+    }
+
+    .imap-entrance-pin-tag {
+        position: absolute;
+        top: -7px;
+        right: -7px;
+        background: #ffd700;
+        color: #0f172a;
+        font-size: 9px;
+        font-weight: 900;
+        padding: 1px 4px;
+        border-radius: 99px;
+        border: 1.5px solid #0f172a;
+        line-height: 1.1;
+    }
+
+    .imap-wp-guide-pin {
+        width: 32px;
+        height: 32px;
+        border-radius: 50%;
+        background: rgba(15, 23, 42, 0.94);
+        border: 2px solid #ffd700;
+        display: flex;
+        align-items: center;
+        justify-content: center;
+        position: relative;
+        box-shadow: 0 0 14px rgba(255, 215, 0, 0.65);
+    }
+
+    .imap-wp-guide-pin img {
+        width: 20px;
+        height: 20px;
+        object-fit: contain;
+    }
+
+    .imap-wp-guide-pin-tag {
+        position: absolute;
+        bottom: -7px;
+        left: 50%;
+        transform: translateX(-50%);
+        background: #ffd700;
+        color: #111827;
+        font-size: 8px;
+        font-weight: 900;
+        padding: 0 4px;
+        border-radius: 4px;
+        white-space: nowrap;
+    }
+
     @media (max-width: 991.98px) {
         .imap-sidebar {
             position: absolute;
@@ -554,6 +1006,18 @@
         .imap-sidebar.collapsed {
             margin-left: 0;
             transform: translateX(-105%);
+        }
+        .imap-floor-dock {
+            width: 260px;
+            bottom: 12px;
+            right: 10px;
+        }
+        .imap-entrance-panel {
+            top: 54px;
+            right: 10px;
+            left: 10px;
+            width: auto;
+            max-height: 55vh;
         }
     }
 </style>
@@ -720,8 +1184,21 @@
                 <input type="text" id="categorySearch" class="form-control imap-select" placeholder="Cari Oculus, Chest, Puzzle, Seelie...">
             </div>
 
+            {{-- Filter Ketinggian / Lapisan --}}
+            <div class="imap-alt-group" role="group" aria-label="Filter lapisan ketinggian">
+                <button type="button" class="imap-alt-btn active" data-altitude="all" title="Tampilkan semua marker (permukaan &amp; bawah tanah)">
+                    <i class="bi bi-layers me-1"></i>Semua
+                </button>
+                <button type="button" class="imap-alt-btn" data-altitude="surface" title="Hanya marker di permukaan">
+                    <i class="bi bi-sun me-1"></i>Permukaan
+                </button>
+                <button type="button" class="imap-alt-btn" data-altitude="underground" title="Hanya marker bawah tanah / bawah air / berlapis">
+                    <i class="bi bi-arrow-down-circle me-1"></i>Berlapis
+                </button>
+            </div>
+
             {{-- Quick Toggles --}}
-            <div class="d-flex flex-wrap align-items-center justify-content-between gap-2" style="font-size: 0.73rem;">
+            <div class="d-flex flex-wrap align-items-center justify-content-between gap-2" style="font-size: 0.72rem;">
                 <div class="form-check form-switch mb-0">
                     <input class="form-check-input" type="checkbox" id="toggleHideFound">
                     <label class="form-check-label text-light" for="toggleHideFound">Sembunyikan Ditemukan</label>
@@ -729,6 +1206,10 @@
                 <div class="form-check form-switch mb-0">
                     <input class="form-check-input" type="checkbox" id="toggleAnchors" checked>
                     <label class="form-check-label text-light" for="toggleAnchors">Nama Wilayah</label>
+                </div>
+                <div class="form-check form-switch mb-0">
+                    <input class="form-check-input" type="checkbox" id="toggleLayerBadges" checked>
+                    <label class="form-check-label text-light" for="toggleLayerBadges">Ikon Area Berlapis</label>
                 </div>
             </div>
 
@@ -846,10 +1327,17 @@
 
     {{-- ── CANVAS PETA LEAFLET ─────────────────────────────────────────── --}}
     <main class="imap-canvas-wrap">
-        <div class="imap-top-controls">
+        <div class="imap-top-controls flex-wrap">
             <button type="button" class="imap-toggle-sidebar-btn" id="btnToggleSidebar" title="Buka / Tutup Panel Filter">
                 <i class="bi bi-layout-sidebar-inset me-1"></i>Filter
             </button>
+            @if($activeRegion)
+                <button type="button" class="imap-layer-btn" id="btnToggleLayerDrawer" title="Penjelajahan Berlapis — Jelajahi peta bawah tanah, gua, dan petunjuk akses masuk">
+                    <i class="bi bi-layers-fill"></i>
+                    <span>Penjelajahan Berlapis</span>
+                    <span class="badge rounded-pill" id="layerZoneCountBadge">0</span>
+                </button>
+            @endif
             @if($activeAccount && $activeRegion)
                 <button type="button" class="imap-multi-btn" id="btnToggleMultiSelect" title="Aktifkan Mode Multi Tandai untuk memilih banyak pin sekaligus">
                     <i class="bi bi-ui-checks-grid me-1"></i>Multi Tandai
@@ -861,6 +1349,98 @@
             <i class="bi bi-geo-alt-fill text-warning"></i>
             <span id="mapStatusText">Pilih kategori di kiri untuk menampilkan marker</span>
         </div>
+
+        {{-- Drawer Daftar Zona Penjelajahan Berlapis --}}
+        @if($activeRegion)
+            <section class="imap-layer-drawer" id="layerDrawer" aria-label="Daftar Area Penjelajahan Berlapis">
+                <div class="imap-layer-drawer-header">
+                    <div class="d-flex align-items-center justify-content-between mb-2">
+                        <div class="d-flex align-items-center gap-2">
+                            <i class="bi bi-layers-fill text-info"></i>
+                            <div>
+                                <div class="fw-bold text-light" style="font-size: 0.84rem; line-height: 1.15;">Penjelajahan Berlapis</div>
+                                <div class="text-secondary" style="font-size: 0.67rem;">Peta bawah tanah, gua, &amp; akses masuk</div>
+                            </div>
+                        </div>
+                        <button type="button" class="btn btn-sm btn-link text-secondary p-0" id="btnCloseLayerDrawer" title="Tutup Panel">
+                            <i class="bi bi-x-lg"></i>
+                        </button>
+                    </div>
+                    <div class="input-group input-group-sm mb-1">
+                        <span class="input-group-text bg-dark border-secondary text-secondary"><i class="bi bi-search"></i></span>
+                        <input type="text" id="layerZoneSearch" class="form-control imap-select" placeholder="Cari gua, reruntuhan, Meropide, Abdju...">
+                    </div>
+                    <div class="d-flex align-items-center justify-content-between mt-1" style="font-size: 0.68rem;">
+                        <div class="form-check form-switch mb-0">
+                            <input class="form-check-input" type="checkbox" id="toggleOnlyOverlayZones" checked>
+                            <label class="form-check-label text-secondary" for="toggleOnlyOverlayZones">Hanya yang punya peta lapisan</label>
+                        </div>
+                        <span class="text-info fw-semibold" id="layerDrawerSummary">0 zona</span>
+                    </div>
+                </div>
+                <div class="imap-layer-drawer-list" id="layerZoneList"></div>
+            </section>
+
+            {{-- Floating Floor Switcher Dock (Aktif saat masuk Mode Penjelajahan Berlapis) --}}
+            <aside class="imap-floor-dock" id="floorSwitcherDock" aria-label="Pemilih Lapisan Peta">
+                <div class="imap-floor-dock-head">
+                    <div class="d-flex align-items-start justify-content-between gap-2">
+                        <div class="text-truncate">
+                            <div class="text-uppercase text-info fw-bold" style="font-size: 0.63rem; letter-spacing: 0.06em;">
+                                <i class="bi bi-layers-half me-1"></i>Penjelajahan Berlapis
+                            </div>
+                            <div class="fw-bold text-light text-truncate" id="floorDockTitle" style="font-size: 0.85rem;">-</div>
+                        </div>
+                        <button type="button" class="btn btn-sm btn-outline-light border-0 py-0 px-1" id="btnExitLayeredMode" title="Keluar dari Penjelajahan Berlapis">
+                            <i class="bi bi-x-lg"></i>
+                        </button>
+                    </div>
+                </div>
+
+                <div class="imap-floor-list" id="floorDockList"></div>
+
+                <div class="imap-floor-dock-foot">
+                    <div class="d-flex align-items-center justify-content-between mb-2" style="font-size: 0.7rem;">
+                        <label for="overlayOpacityRange" class="text-secondary mb-0">Opasitas Peta Lapisan</label>
+                        <span class="text-warning fw-semibold" id="overlayOpacityLabel">95%</span>
+                    </div>
+                    <input type="range" class="form-range mb-2" id="overlayOpacityRange" min="35" max="100" step="5" value="95">
+
+                    <div class="form-check form-switch mb-2" style="font-size: 0.71rem;">
+                        <input class="form-check-input" type="checkbox" id="toggleFocusFloorMarkers" checked>
+                        <label class="form-check-label text-light" for="toggleFocusFloorMarkers">Fokuskan marker lapisan ini</label>
+                    </div>
+
+                    <div class="d-flex gap-1">
+                        <button type="button" id="btnDockAccessGuide" class="btn btn-info btn-sm fw-semibold flex-grow-1 py-1" style="font-size: 0.74rem;">
+                            <i class="bi bi-signpost-2-fill me-1"></i>Petunjuk Akses Masuk
+                        </button>
+                        <button type="button" id="btnDockRecenter" class="btn btn-outline-warning btn-sm py-1 px-2" style="font-size: 0.74rem;" title="Pusatkan kamera ke peta lapisan">
+                            <i class="bi bi-crosshair"></i>
+                        </button>
+                    </div>
+                </div>
+            </aside>
+
+            {{-- Floating Panel Petunjuk Akses Masuk (Entrance Guidance) --}}
+            <aside class="imap-entrance-panel" id="entranceGuidePanel" aria-label="Petunjuk Akses Masuk">
+                <div class="imap-entrance-head">
+                    <div class="d-flex align-items-start justify-content-between gap-2">
+                        <div class="text-truncate">
+                            <div class="text-info fw-bold text-uppercase" style="font-size: 0.64rem; letter-spacing: 0.06em;">
+                                <i class="bi bi-signpost-2-fill me-1"></i>Petunjuk Akses Masuk
+                            </div>
+                            <div class="fw-bold text-light text-truncate" id="entrancePanelTitle" style="font-size: 0.85rem;">-</div>
+                            <div class="text-secondary text-truncate" id="entrancePanelSubtitle" style="font-size: 0.69rem;">-</div>
+                        </div>
+                        <button type="button" class="btn btn-sm btn-outline-light border-0 py-0 px-1" id="btnCloseEntrancePanel" title="Tutup Petunjuk Akses Masuk">
+                            <i class="bi bi-x-lg"></i>
+                        </button>
+                    </div>
+                </div>
+                <div class="imap-entrance-body" id="entrancePanelBody"></div>
+            </aside>
+        @endif
 
         {{-- Floating Action Bar untuk Mode Multi Tandai --}}
         @if($activeAccount && $activeRegion)
@@ -909,14 +1489,17 @@
         'slices'         => $activeRegion->slices_json ?? [],
         'anchors'        => $activeRegion->anchors_json ?? [],
         'areas'          => $activeRegion->areas_json ?? [],
+        'point_groups'   => $activeRegion->point_groups_json ?? [],
     ] : null;
 
     $savedPrefPayload = $savedPreference ? [
-        'selected_area_id' => $savedPreference->selected_area_id,
-        'active_label_ids' => $savedPreference->active_label_ids ?? [],
-        'tab_mode'         => $savedPreference->tab_mode ?? 'exploration',
-        'hide_found'       => (bool) $savedPreference->hide_found,
-        'show_anchors'     => (bool) $savedPreference->show_anchors,
+        'selected_area_id'  => $savedPreference->selected_area_id,
+        'active_label_ids'  => $savedPreference->active_label_ids ?? [],
+        'tab_mode'          => $savedPreference->tab_mode ?? 'exploration',
+        'hide_found'        => (bool) $savedPreference->hide_found,
+        'show_anchors'      => (bool) $savedPreference->show_anchors,
+        'altitude_filter'   => $savedPreference->altitude_filter ?? 'all',
+        'show_layer_badges' => $savedPreference->show_layer_badges !== null ? (bool) $savedPreference->show_layer_badges : true,
     ] : null;
 @endphp
 <script src="https://unpkg.com/leaflet@1.9.4/dist/leaflet.js" crossorigin=""></script>
@@ -938,6 +1521,7 @@
         routes: {
             index: @json(route('interactive-map.index')),
             markers: @json(route('interactive-map.markers')),
+            accessGuide: @json(route('interactive-map.access-guide')),
             pointDetailBase: @json(url('interactive-map/point')),
             toggleFound: @json(route('interactive-map.toggle-found')),
             bulkFound: @json(route('interactive-map.bulk-found')),
@@ -951,32 +1535,82 @@
         ? `genshin_imap_labels_${CONFIG.activeAccountId || 0}_${CONFIG.activeRegion.hoyolab_map_id}`
         : 'genshin_imap_labels_2';
 
+    // Lookup cepat zona berlapis (point_groups) & lantai (floors)
+    const ALL_POINT_GROUPS = Array.isArray(CONFIG.activeRegion?.point_groups)
+        ? CONFIG.activeRegion.point_groups
+        : [];
+    const pointGroupById = new Map();
+    const floorLookup = new Map();
+    ALL_POINT_GROUPS.forEach((g) => {
+        pointGroupById.set(Number(g.group_id), g);
+        (g.floors || []).forEach((fl, idx) => {
+            if (fl.floor_id) {
+                floorLookup.set(Number(fl.floor_id), { group: g, floor: fl, floorIndex: idx });
+            }
+        });
+    });
+
     // State
     let map = null;
     let markerLayer = null;
     let anchorLayer = null;
+    let overlayLayer = null;
+    let layerZoneLayer = null;
+    let entranceGuideLayer = null;
     let activeLabels = new Set();
     let labelMeta = {}; // label_id -> { title, icon, total, found, isExploration }
     let loadedMarkers = [];
-    let renderedMarkerMap = new Map(); // point_id -> { marker, found, selected }
+    let renderedMarkerMap = new Map(); // point_id -> { marker, found, selected, layerState }
     let multiSelectMode = false;
     let multiSelectedPoints = new Set();
     let currentTabMode = CONFIG.savedPreference?.tab_mode || 'exploration';
     let hideFound = Boolean(CONFIG.savedPreference?.hide_found ?? false);
     let showAnchors = CONFIG.savedPreference ? Boolean(CONFIG.savedPreference.show_anchors) : true;
+    let altitudeFilter = CONFIG.savedPreference?.altitude_filter || 'all';
+    let showLayerBadges = CONFIG.savedPreference ? Boolean(CONFIG.savedPreference.show_layer_badges) : true;
     let isV2TileMode = Boolean(CONFIG.activeRegion?.map_version);
     let saveTimer = null;
 
+    // Layered Exploration & Entrance Guidance State
+    let activeLayeredGroup = null;
+    let activeFloorIndex = -1; // -1 = sedang mengintip Permukaan sambil dock terbuka
+    let activeOverlayInstance = null;
+    let overlayOpacity = 0.95;
+    let focusFloorMarkers = true;
+    let activeGuideData = null;
+    let selectedEntranceIdx = 0;
+    const accessGuideCache = new Map();
+    const entranceDetailCache = new Map();
+
     // ── Helper UI ──────────────────────────────────────────────────────────
-    const sidebarEl       = document.getElementById('imapSidebar');
-    const statusTextEl    = document.getElementById('mapStatusText');
-    const activeCountEl   = document.getElementById('activeFilterCount');
-    const savePrefBadgeEl = document.getElementById('savePrefBadge');
-    const searchInputEl   = document.getElementById('categorySearch');
-    const toggleHideEl    = document.getElementById('toggleHideFound');
-    const toggleAnchorsEl = document.getElementById('toggleAnchors');
-    const lightboxEl      = document.getElementById('imapLightbox');
-    const lightboxImgEl   = document.getElementById('imapLightboxImg');
+    const sidebarEl           = document.getElementById('imapSidebar');
+    const statusTextEl        = document.getElementById('mapStatusText');
+    const activeCountEl       = document.getElementById('activeFilterCount');
+    const savePrefBadgeEl     = document.getElementById('savePrefBadge');
+    const searchInputEl       = document.getElementById('categorySearch');
+    const toggleHideEl        = document.getElementById('toggleHideFound');
+    const toggleAnchorsEl     = document.getElementById('toggleAnchors');
+    const toggleLayerBadgesEl = document.getElementById('toggleLayerBadges');
+    const lightboxEl          = document.getElementById('imapLightbox');
+    const lightboxImgEl       = document.getElementById('imapLightboxImg');
+    const leafletMapEl        = document.getElementById('leaflet-map');
+    const btnToggleLayerEl    = document.getElementById('btnToggleLayerDrawer');
+    const layerZoneCountEl    = document.getElementById('layerZoneCountBadge');
+    const layerDrawerEl       = document.getElementById('layerDrawer');
+    const layerZoneSearchEl   = document.getElementById('layerZoneSearch');
+    const toggleOnlyOvZonesEl = document.getElementById('toggleOnlyOverlayZones');
+    const layerDrawerSummaryEl = document.getElementById('layerDrawerSummary');
+    const layerZoneListEl     = document.getElementById('layerZoneList');
+    const floorDockEl         = document.getElementById('floorSwitcherDock');
+    const floorDockTitleEl    = document.getElementById('floorDockTitle');
+    const floorDockListEl     = document.getElementById('floorDockList');
+    const overlayOpacityEl    = document.getElementById('overlayOpacityRange');
+    const overlayOpacityLblEl = document.getElementById('overlayOpacityLabel');
+    const toggleFocusFloorEl  = document.getElementById('toggleFocusFloorMarkers');
+    const entrancePanelEl     = document.getElementById('entranceGuidePanel');
+    const entranceTitleEl     = document.getElementById('entrancePanelTitle');
+    const entranceSubEl       = document.getElementById('entrancePanelSubtitle');
+    const entranceBodyEl      = document.getElementById('entrancePanelBody');
 
     function setStatus(text, isLoading = false) {
         if (!statusTextEl) return;
@@ -999,7 +1633,14 @@
     if (lightboxEl) {
         lightboxEl.addEventListener('click', () => lightboxEl.classList.remove('open'));
         document.addEventListener('keydown', (e) => {
-            if (e.key === 'Escape') lightboxEl.classList.remove('open');
+            if (e.key !== 'Escape') return;
+            if (lightboxEl.classList.contains('open')) {
+                lightboxEl.classList.remove('open');
+            } else if (entrancePanelEl?.classList.contains('open')) {
+                closeAccessGuide();
+            } else if (layerDrawerEl?.classList.contains('open')) {
+                layerDrawerEl.classList.remove('open');
+            }
         });
     }
 
@@ -1044,6 +1685,8 @@
                     tab_mode: currentTabMode,
                     hide_found: hideFound,
                     show_anchors: showAnchors,
+                    altitude_filter: altitudeFilter,
+                    show_layer_badges: showLayerBadges,
                 }),
             });
 
@@ -1146,7 +1789,7 @@
     async function triggerMapSync(mapId) {
         Swal.fire({
             title: 'Menyinkronkan Peta HoYoLAB...',
-            html: 'Mengunduh konfigurasi tile terbaru (termasuk Natlan, Nod-Krai, Snezhnaya), kategori, dan titik marker.<br><small class="text-secondary">Untuk Teyvat (90.000+ marker) bisa memakan waktu 15–30 detik.</small>',
+            html: 'Mengunduh konfigurasi tile terbaru (termasuk Natlan, Nod-Krai, Snezhnaya), peta berlapis bawah tanah, titik pintu masuk, kategori, dan marker.<br><small class="text-secondary">Untuk Teyvat (90.000+ marker) bisa memakan waktu 15–30 detik.</small>',
             allowOutsideClick: false,
             allowEscapeKey: false,
             background: '#13192b',
@@ -1668,6 +2311,17 @@
         updateGroupSelectStates();
     }
 
+    document.querySelectorAll('[data-altitude]').forEach((btn) => {
+        btn.addEventListener('click', () => {
+            altitudeFilter = btn.dataset.altitude || 'all';
+            document.querySelectorAll('[data-altitude]').forEach((b) => {
+                b.classList.toggle('active', (b.dataset.altitude || 'all') === altitudeFilter);
+            });
+            renderVisibleMarkers();
+            scheduleSavePreferences(false);
+        });
+    });
+
     toggleHideEl?.addEventListener('change', (e) => {
         hideFound = e.target.checked;
         renderVisibleMarkers();
@@ -1677,6 +2331,12 @@
     toggleAnchorsEl?.addEventListener('change', (e) => {
         showAnchors = e.target.checked;
         renderAnchors();
+        scheduleSavePreferences(false);
+    });
+
+    toggleLayerBadgesEl?.addEventListener('change', (e) => {
+        showLayerBadges = e.target.checked;
+        renderLayerZones();
         scheduleSavePreferences(false);
     });
 
@@ -1713,8 +2373,12 @@
         document.querySelectorAll('.imap-tab-btn').forEach((b) => {
             b.classList.toggle('active', (b.dataset.mode || 'exploration') === currentTabMode);
         });
+        document.querySelectorAll('[data-altitude]').forEach((b) => {
+            b.classList.toggle('active', (b.dataset.altitude || 'all') === altitudeFilter);
+        });
         if (toggleHideEl) toggleHideEl.checked = hideFound;
         if (toggleAnchorsEl) toggleAnchorsEl.checked = showAnchors;
+        if (toggleLayerBadgesEl) toggleLayerBadgesEl.checked = showLayerBadges;
 
         // Prioritaskan filter tersimpan dari Database, fallback ke localStorage
         let savedIds = [];
@@ -1866,15 +2530,20 @@
             map.fitBounds(mapBounds);
         }
 
+        overlayLayer = L.layerGroup().addTo(map);
         anchorLayer = L.layerGroup().addTo(map);
+        layerZoneLayer = L.layerGroup().addTo(map);
         markerLayer = L.layerGroup().addTo(map);
+        entranceGuideLayer = L.layerGroup().addTo(map);
 
         map.on('moveend zoomend', () => {
             renderAnchors();
+            renderLayerZones();
             renderVisibleMarkers();
         });
 
         renderAnchors();
+        renderLayerZones();
     }
 
     // ── Render Nama Wilayah (Anchors) ──────────────────────────────────────
@@ -1946,14 +2615,55 @@
         }
     }
 
-    function createPinIcon(meta, isFound, isSelected = false) {
+    function getLayerBadgeMeta(iconSign, hasGroup = false) {
+        const sign = Number(iconSign || 0);
+        if (sign === 2) {
+            return { label: 'Bawah Air', cls: 'sign-underwater', icon: 'bi-droplet-fill', pillCls: 'bg-info-subtle text-info border-info-subtle' };
+        }
+        if (sign === 3) {
+            return { label: 'Gua Bawah Air', cls: 'sign-submerged', icon: 'bi-water', pillCls: 'bg-primary-subtle text-info border-primary-subtle' };
+        }
+        if (sign === 1 || hasGroup) {
+            return { label: 'Bawah Tanah', cls: 'sign-underground', icon: 'bi-layers-fill', pillCls: 'bg-secondary-subtle text-light border-secondary' };
+        }
+        return null;
+    }
+
+    function computeMarkerLayerState(m) {
+        if (!activeLayeredGroup || activeFloorIndex < 0) return 'normal';
+        const activeFloor = activeLayeredGroup.floors?.[activeFloorIndex];
+        if (!activeFloor) return 'normal';
+
+        const activeGroupId = Number(activeLayeredGroup.group_id);
+        const activeFloorId = Number(activeFloor.floor_id);
+        const mGroupId = m.group_id ? Number(m.group_id) : 0;
+        const mFloorId = m.floor_id ? Number(m.floor_id) : 0;
+
+        if (mGroupId === activeGroupId && (activeFloorId === 0 || mFloorId === activeFloorId)) {
+            return 'active';
+        }
+        return focusFloorMarkers ? 'other' : 'normal';
+    }
+
+    function createPinIcon(meta, m, isSelected = false, layerState = 'normal') {
+        const isFound = Boolean(m?.found);
+        const iconSign = Number(m?.icon_sign || 0);
+        const badgeMeta = getLayerBadgeMeta(iconSign, Boolean(m?.group_id));
         const iconHtml = meta?.icon
             ? `<img src="${escapeHtml(meta.icon)}" alt="" loading="lazy">`
             : `<i class="bi bi-geo-alt-fill text-warning"></i>`;
 
+        const layerTagHtml = badgeMeta
+            ? `<span class="imap-pin-layer-tag ${badgeMeta.cls}" title="${badgeMeta.label}"><i class="bi ${badgeMeta.icon}"></i></span>`
+            : '';
+
+        const stateCls = layerState === 'active'
+            ? 'is-active-floor'
+            : (layerState === 'other' ? 'is-other-floor' : '');
+
         return L.divIcon({
             className: '',
-            html: `<div class="imap-pin ${isFound ? 'is-found' : ''} ${isSelected ? 'is-multi-selected' : ''}">${iconHtml}</div>`,
+            html: `<div class="imap-pin ${isFound ? 'is-found' : ''} ${isSelected ? 'is-multi-selected' : ''} ${stateCls}">${iconHtml}${layerTagHtml}</div>`,
             iconSize: [30, 30],
             iconAnchor: [15, 15],
             popupAnchor: [0, -16],
@@ -2097,6 +2807,7 @@
         const desiredIds = new Set();
         let visibleCount = 0;
         let foundCount = 0;
+        let matchingAltitudeCount = 0;
 
         for (let i = 0; i < loadedMarkers.length; i++) {
             const m = loadedMarkers[i];
@@ -2104,6 +2815,12 @@
 
             const existing = renderedMarkerMap.get(m.point_id);
             const hasOpenPopup = existing && existing.marker.isPopupOpen();
+
+            // Filter ketinggian / lapisan (Semua / Permukaan / Berlapis)
+            const isUndergroundLike = Number(m.icon_sign || 0) > 0 || Boolean(m.group_id);
+            if (altitudeFilter === 'surface' && isUndergroundLike && !hasOpenPopup) continue;
+            if (altitudeFilter === 'underground' && !isUndergroundLike && !hasOpenPopup) continue;
+            matchingAltitudeCount++;
 
             if (hideFound && m.found && !hasOpenPopup) continue;
 
@@ -2114,17 +2831,22 @@
             visibleCount++;
 
             const isSelected = multiSelectMode && multiSelectedPoints.has(m.point_id);
+            const layerState = computeMarkerLayerState(m);
+            const zOffset = layerState === 'active' ? 400 : (layerState === 'other' ? -100 : 0);
             const meta = labelMeta[m.label_id] || { title: 'Marker', icon: '' };
 
             if (existing) {
-                if (existing.found !== m.found || existing.selected !== isSelected) {
-                    existing.marker.setIcon(createPinIcon(meta, m.found, isSelected));
+                if (existing.found !== m.found || existing.selected !== isSelected || existing.layerState !== layerState) {
+                    existing.marker.setIcon(createPinIcon(meta, m, isSelected, layerState));
+                    existing.marker.setZIndexOffset(zOffset);
                     existing.found = m.found;
                     existing.selected = isSelected;
+                    existing.layerState = layerState;
                 }
             } else {
                 const leafletMarker = L.marker(latlng, {
-                    icon: createPinIcon(meta, m.found, isSelected),
+                    icon: createPinIcon(meta, m, isSelected, layerState),
+                    zIndexOffset: zOffset,
                 });
 
                 leafletMarker.on('click', () => {
@@ -2135,9 +2857,13 @@
                             multiSelectedPoints.add(m.point_id);
                         }
                         const nowSel = multiSelectedPoints.has(m.point_id);
-                        leafletMarker.setIcon(createPinIcon(meta, m.found, nowSel));
+                        const curLayerState = computeMarkerLayerState(m);
+                        leafletMarker.setIcon(createPinIcon(meta, m, nowSel, curLayerState));
                         const entry = renderedMarkerMap.get(m.point_id);
-                        if (entry) entry.selected = nowSel;
+                        if (entry) {
+                            entry.selected = nowSel;
+                            entry.layerState = curLayerState;
+                        }
                         updateMultiSelectUI();
                         return;
                     }
@@ -2149,6 +2875,7 @@
                     marker: leafletMarker,
                     found: m.found,
                     selected: isSelected,
+                    layerState: layerState,
                 });
             }
         }
@@ -2163,14 +2890,86 @@
 
         const remaining = loadedMarkers.length - foundCount;
         const areaPrefix = CONFIG.activeArea ? `[${CONFIG.activeArea.name}] ` : '';
-        setStatus(`${areaPrefix}Tampil ${visibleCount.toLocaleString('id-ID')} • Total ${loadedMarkers.length.toLocaleString('id-ID')} (${remaining.toLocaleString('id-ID')} tersisa)`);
+        const layerPrefix = (activeLayeredGroup && activeFloorIndex >= 0)
+            ? `[Lapisan: ${activeLayeredGroup.floors?.[activeFloorIndex]?.short_name || 'B1'}] `
+            : (altitudeFilter === 'underground' ? '[Berlapis] ' : (altitudeFilter === 'surface' ? '[Permukaan] ' : ''));
+        const totalDisplay = altitudeFilter === 'all' ? loadedMarkers.length : matchingAltitudeCount;
+        setStatus(`${areaPrefix}${layerPrefix}Tampil ${visibleCount.toLocaleString('id-ID')} • Total ${totalDisplay.toLocaleString('id-ID')} (${remaining.toLocaleString('id-ID')} tersisa)`);
     }
 
-    // ── Popup Detail Marker (Gambar Panduan Puzzle/Chest + Toggle Found) ───
+    // ── Popup Detail Marker (Gambar Panduan Puzzle/Chest + Lapisan + Akses Masuk) ──
+    function resolveMarkerLayerInfo(m, detail = null) {
+        const groupId = Number(detail?.group_id || m.group_id || 0) || null;
+        const floorId = Number(detail?.floor_id || m.floor_id || 0) || null;
+        const iconSign = Number(detail?.icon_sign ?? m.icon_sign ?? 0);
+
+        let groupTitle = detail?.group_title || null;
+        let floorName = detail?.floor_name || null;
+        let hasOverlay = Boolean(detail?.has_overlay);
+        let entranceCount = Number(detail?.entrance_count || 0);
+
+        if (floorId && floorLookup.has(floorId)) {
+            const hit = floorLookup.get(floorId);
+            groupTitle = groupTitle || hit.group.title;
+            floorName = floorName || hit.floor.name;
+            hasOverlay = hasOverlay || Boolean(hit.group.has_overlay);
+            entranceCount = entranceCount || Number(hit.group.total_entrances || 0);
+        } else if (groupId && pointGroupById.has(groupId)) {
+            const grp = pointGroupById.get(groupId);
+            groupTitle = groupTitle || grp.title;
+            hasOverlay = hasOverlay || Boolean(grp.has_overlay);
+            entranceCount = entranceCount || Number(grp.total_entrances || 0);
+        }
+
+        return { groupId, floorId, iconSign, groupTitle, floorName, hasOverlay, entranceCount };
+    }
+
     function buildPopupShell(m, meta, detail = null, isLoading = true) {
         const foundBadge = m.found
             ? `<span class="badge bg-success-subtle text-success border border-success-subtle" style="font-size:0.68rem;">Sudah Diambil</span>`
             : `<span class="badge bg-warning-subtle text-warning border border-warning-subtle" style="font-size:0.68rem;">Belum Diambil</span>`;
+
+        const layerInfo = resolveMarkerLayerInfo(m, detail);
+        const badgeMeta = getLayerBadgeMeta(layerInfo.iconSign, Boolean(layerInfo.groupId));
+        const isLayeredMarker = Boolean(badgeMeta || layerInfo.groupId);
+
+        let layerBannerHtml = '';
+        if (isLayeredMarker) {
+            const locText = layerInfo.floorName || layerInfo.groupTitle || (badgeMeta ? badgeMeta.label : 'Area Berlapis');
+            const badgeTag = badgeMeta
+                ? `<span class="badge ${badgeMeta.pillCls} border me-1" style="font-size:0.64rem;"><i class="bi ${badgeMeta.icon} me-1"></i>${badgeMeta.label}</span>`
+                : '';
+
+            const openLayerBtn = (layerInfo.groupId && pointGroupById.has(layerInfo.groupId))
+                ? `<button type="button"
+                           class="btn btn-outline-light btn-sm flex-fill py-1 fw-semibold"
+                           style="font-size:0.7rem; border-color:rgba(167,139,250,0.65); color:#ddd6fe;"
+                           data-open-layer-btn="${m.point_id}">
+                       <i class="bi bi-layers-fill me-1"></i>Peta Berlapis
+                   </button>`
+                : '';
+
+            const entSuffix = layerInfo.entranceCount > 0 ? ` (${layerInfo.entranceCount})` : '';
+            const openGuideBtn = `<button type="button"
+                                          class="btn btn-info btn-sm flex-fill py-1 fw-semibold text-dark"
+                                          style="font-size:0.7rem;"
+                                          data-open-guide-btn="${m.point_id}">
+                                      <i class="bi bi-signpost-2-fill me-1"></i>Petunjuk Masuk${entSuffix}
+                                  </button>`;
+
+            layerBannerHtml = `
+                <div class="p-2 rounded-3 mb-2" style="background:rgba(109,40,217,0.16); border:1px solid rgba(167,139,250,0.35);">
+                    <div class="d-flex align-items-center flex-wrap gap-1 mb-1" style="font-size:0.71rem;">
+                        ${badgeTag}
+                        <span class="text-light fw-semibold text-truncate" title="${escapeHtml(locText)}">${escapeHtml(locText)}</span>
+                    </div>
+                    <div class="d-flex gap-1 mt-1">
+                        ${openLayerBtn}
+                        ${openGuideBtn}
+                    </div>
+                </div>
+            `;
+        }
 
         let bodyHtml = '';
         if (isLoading) {
@@ -2226,6 +3025,7 @@
                     </div>
                     ${foundBadge}
                 </div>
+                ${layerBannerHtml}
                 ${bodyHtml}
                 <div class="mt-2 pt-2 border-top border-secondary border-opacity-25">
                     ${actionBtn}
@@ -2236,10 +3036,11 @@
 
     async function openMarkerPopup(leafletMarker, m, meta) {
         leafletMarker.bindPopup(buildPopupShell(m, meta, null, true), {
-            maxWidth: 320,
+            maxWidth: 325,
             closeOnClick: false,
             autoClose: true,
         }).openPopup();
+        attachPopupToggleHandler(leafletMarker, m, meta, null);
 
         try {
             const url = new URL(`${CONFIG.routes.pointDetailBase}/${m.id}/detail`, window.location.origin);
@@ -2251,8 +3052,11 @@
             const res = await fetch(url.toString(), { headers: { 'Accept': 'application/json' } });
             const detail = res.ok ? await res.json() : null;
 
-            if (detail && typeof detail.is_found === 'boolean') {
-                m.found = detail.is_found;
+            if (detail) {
+                if (typeof detail.is_found === 'boolean') m.found = detail.is_found;
+                if (detail.group_id && !m.group_id) m.group_id = detail.group_id;
+                if (detail.floor_id && !m.floor_id) m.floor_id = detail.floor_id;
+                if (typeof detail.icon_sign === 'number') m.icon_sign = detail.icon_sign;
             }
 
             leafletMarker.setPopupContent(buildPopupShell(m, meta, detail, false));
@@ -2265,6 +3069,32 @@
 
     function attachPopupToggleHandler(leafletMarker, m, meta, detail) {
         setTimeout(() => {
+            const layerInfo = resolveMarkerLayerInfo(m, detail);
+
+            const openLayerBtn = document.querySelector(`[data-open-layer-btn="${m.point_id}"]`);
+            if (openLayerBtn && layerInfo.groupId) {
+                openLayerBtn.onclick = () => {
+                    enterLayeredGroup(layerInfo.groupId, layerInfo.floorId, { fitBounds: false });
+                };
+            }
+
+            const openGuideBtn = document.querySelector(`[data-open-guide-btn="${m.point_id}"]`);
+            if (openGuideBtn) {
+                openGuideBtn.onclick = () => {
+                    if (layerInfo.groupId && pointGroupById.has(layerInfo.groupId) && (!activeLayeredGroup || Number(activeLayeredGroup.group_id) !== layerInfo.groupId)) {
+                        enterLayeredGroup(layerInfo.groupId, layerInfo.floorId, { fitBounds: false });
+                    }
+                    openAccessGuide({
+                        groupId: layerInfo.groupId,
+                        floorId: layerInfo.floorId,
+                        markerId: m.id,
+                        targetTitle: meta?.title || `Marker #${m.point_id}`,
+                        targetX: m.x,
+                        targetY: m.y,
+                    });
+                };
+            }
+
             const btn = document.querySelector(`[data-toggle-found-btn="${m.point_id}"]`);
             if (!btn) return;
             btn.onclick = async () => {
@@ -2293,9 +3123,13 @@
                     const wasFound = m.found;
                     m.found = Boolean(data.is_found);
 
-                    leafletMarker.setIcon(createPinIcon(meta, m.found));
+                    const curLayerState = computeMarkerLayerState(m);
+                    leafletMarker.setIcon(createPinIcon(meta, m, false, curLayerState));
                     const entry = renderedMarkerMap.get(m.point_id);
-                    if (entry) entry.found = m.found;
+                    if (entry) {
+                        entry.found = m.found;
+                        entry.layerState = curLayerState;
+                    }
                     updateSidebarCounter(m.label_id, data.label_found_count, wasFound, m.found);
 
                     if (hideFound && m.found) {
@@ -2337,10 +3171,785 @@
         }
     }
 
+    // ════════════════════════════════════════════════════════════════════════
+    // ── PENJELAJAHAN BERLAPIS (MULTI-LAYERED EXPLORATION) ──────────────────
+    // ════════════════════════════════════════════════════════════════════════
+    function getScopedPointGroups() {
+        if (!CONFIG.selectedAreaId) return ALL_POINT_GROUPS;
+        return ALL_POINT_GROUPS.filter((g) => !g.area_id || Number(g.area_id) === Number(CONFIG.selectedAreaId));
+    }
+
+    function updateLayerZoneCounter() {
+        if (!layerZoneCountEl) return;
+        const scoped = getScopedPointGroups();
+        layerZoneCountEl.textContent = String(scoped.length);
+    }
+
+    function renderLayerZoneDrawer() {
+        if (!layerZoneListEl) return;
+
+        const scoped = getScopedPointGroups();
+        if (ALL_POINT_GROUPS.length === 0) {
+            if (layerDrawerSummaryEl) layerDrawerSummaryEl.textContent = '0 zona';
+            layerZoneListEl.innerHTML = `
+                <div class="text-center py-4 px-2">
+                    <i class="bi bi-layers text-info" style="font-size: 2rem;"></i>
+                    <div class="fw-semibold text-light mt-2" style="font-size: 0.82rem;">Data Peta Berlapis Belum Tersedia</div>
+                    <p class="text-secondary mt-1 mb-3" style="font-size: 0.72rem;">
+                        Sinkronkan ulang peta ini dari HoYoLAB untuk mengunduh peta lapisan bawah tanah, gua, dan titik pintu masuk resmi.
+                    </p>
+                    <button type="button" class="btn btn-warning btn-sm fw-semibold" id="btnSyncForLayers">
+                        <i class="bi bi-arrow-repeat me-1"></i>Sync Data Peta Berlapis
+                    </button>
+                </div>
+            `;
+            document.getElementById('btnSyncForLayers')?.addEventListener('click', () => {
+                triggerMapSync(CONFIG.activeRegion?.hoyolab_map_id || 2);
+            });
+            return;
+        }
+
+        const q = (layerZoneSearchEl?.value || '').trim().toLowerCase();
+        const onlyOv = Boolean(toggleOnlyOvZonesEl?.checked);
+
+        const filtered = scoped.filter((g) => {
+            if (onlyOv && !g.has_overlay) return false;
+            if (!q) return true;
+            if ((g.title || '').toLowerCase().includes(q)) return true;
+            if ((g.surface_name || '').toLowerCase().includes(q)) return true;
+            return (g.floors || []).some((fl) => (fl.name || '').toLowerCase().includes(q));
+        });
+
+        if (layerDrawerSummaryEl) {
+            layerDrawerSummaryEl.textContent = `${filtered.length} zona`;
+        }
+
+        if (filtered.length === 0) {
+            layerZoneListEl.innerHTML = `
+                <div class="text-center text-secondary py-4 small">
+                    Tidak ada zona berlapis yang cocok dengan pencarian.
+                </div>
+            `;
+            return;
+        }
+
+        const activeGid = activeLayeredGroup ? Number(activeLayeredGroup.group_id) : 0;
+
+        layerZoneListEl.innerHTML = filtered.map((g) => {
+            const floorsCount = (g.floors || []).length;
+            const entCount = Number(g.total_entrances || 0);
+            const isAct = Number(g.group_id) === activeGid;
+            const subFloors = (g.floors || []).slice(0, 2).map((fl) => escapeHtml(fl.name)).join(' • ');
+
+            return `
+                <div class="imap-zone-card ${isAct ? 'active' : ''}" data-open-zone="${g.group_id}">
+                    <div class="d-flex align-items-start justify-content-between gap-2">
+                        <div class="text-truncate">
+                            <div class="fw-semibold text-light text-truncate" style="font-size: 0.79rem;">
+                                ${escapeHtml(g.title)}
+                            </div>
+                            <div class="text-secondary text-truncate" style="font-size: 0.67rem;" title="${subFloors}">
+                                ${subFloors || escapeHtml(g.surface_name || 'Area Bawah Tanah')}
+                            </div>
+                        </div>
+                        <div class="d-flex align-items-center gap-1 flex-shrink-0">
+                            <span class="badge bg-secondary-subtle text-light border border-secondary" style="font-size: 0.64rem;">
+                                ${floorsCount}L
+                            </span>
+                            ${entCount > 0 ? `<span class="badge bg-info-subtle text-info border border-info-subtle" style="font-size: 0.64rem;" title="${entCount} Pintu Masuk"><i class="bi bi-door-open-fill me-1"></i>${entCount}</span>` : ''}
+                        </div>
+                    </div>
+                    <div class="d-flex align-items-center justify-content-between mt-2 pt-1 border-top border-secondary border-opacity-25">
+                        <span class="text-secondary" style="font-size: 0.66rem;">
+                            ${g.has_overlay ? '<i class="bi bi-map-fill text-info me-1"></i>Peta Lapisan Resmi' : '<i class="bi bi-compass me-1"></i>Area Gua'}
+                        </span>
+                        <div class="d-flex gap-1">
+                            <button type="button" class="btn btn-outline-info btn-sm py-0 px-2" style="font-size: 0.66rem;" data-zone-guide-btn="${g.group_id}">
+                                <i class="bi bi-signpost-2 me-1"></i>Akses Masuk
+                            </button>
+                            <button type="button" class="btn btn-warning btn-sm py-0 px-2 fw-semibold" style="font-size: 0.66rem;" data-zone-enter-btn="${g.group_id}">
+                                Jelajahi
+                            </button>
+                        </div>
+                    </div>
+                </div>
+            `;
+        }).join('');
+
+        layerZoneListEl.querySelectorAll('[data-zone-enter-btn]').forEach((btn) => {
+            btn.addEventListener('click', (e) => {
+                e.stopPropagation();
+                enterLayeredGroup(Number(btn.dataset.zoneEnterBtn), null, { fitBounds: true });
+            });
+        });
+
+        layerZoneListEl.querySelectorAll('[data-zone-guide-btn]').forEach((btn) => {
+            btn.addEventListener('click', (e) => {
+                e.stopPropagation();
+                const gid = Number(btn.dataset.zoneGuideBtn);
+                enterLayeredGroup(gid, null, { fitBounds: true });
+                const grp = pointGroupById.get(gid);
+                const defFloor = grp?.floors?.[grp.default_floor_index || 0];
+                openAccessGuide({
+                    groupId: gid,
+                    floorId: defFloor?.floor_id || null,
+                    targetTitle: grp?.title || 'Zona Berlapis',
+                });
+            });
+        });
+
+        layerZoneListEl.querySelectorAll('[data-open-zone]').forEach((card) => {
+            card.addEventListener('click', () => {
+                enterLayeredGroup(Number(card.dataset.openZone), null, { fitBounds: true });
+            });
+        });
+    }
+
+    function renderLayerZones() {
+        if (!map || !layerZoneLayer) return;
+        layerZoneLayer.clearLayers();
+        if (!showLayerBadges || ALL_POINT_GROUPS.length === 0) return;
+
+        const z = map.getZoom();
+        const minZoomForBadges = CONFIG.selectedAreaId
+            ? (isV2TileMode ? -3.5 : 1)
+            : (isV2TileMode ? -2.5 : 2);
+        if (z < minZoomForBadges) return;
+
+        const bounds = map.getBounds().pad(0.18);
+        const scoped = getScopedPointGroups();
+        const activeGid = activeLayeredGroup ? Number(activeLayeredGroup.group_id) : 0;
+
+        scoped.forEach((g) => {
+            if (!g.has_overlay && Number(g.total_entrances || 0) === 0) return;
+            if (!g.anchor_x && !g.anchor_y) return;
+
+            const latlng = L.latLng(-g.anchor_y, g.anchor_x);
+            if (!bounds.contains(latlng)) return;
+
+            const floorsCount = (g.floors || []).length;
+            const isCurrent = Number(g.group_id) === activeGid;
+            const shortLabel = floorsCount > 1 ? `${floorsCount} Lapisan` : 'Bawah Tanah';
+
+            const icon = L.divIcon({
+                className: '',
+                html: `<div class="imap-zone-pin ${isCurrent ? 'is-current-zone' : ''}" title="${escapeHtml(g.title)} (${shortLabel} • ${g.total_entrances || 0} Pintu Masuk)">
+                           <i class="bi bi-layers-fill"></i>
+                           <span>${floorsCount > 1 ? floorsCount + 'L' : 'BT'}</span>
+                       </div>`,
+                iconSize: [0, 0],
+            });
+
+            const mkr = L.marker(latlng, { icon, zIndexOffset: isCurrent ? 500 : 120 });
+            mkr.bindTooltip(
+                `<strong>${escapeHtml(g.title)}</strong><br><span style="font-size:11px; color:#cbd5e1;">${floorsCount} Lapisan • ${g.total_entrances || 0} Pintu Masuk (Klik untuk jelajahi)</span>`,
+                { direction: 'top', offset: [0, -10] }
+            );
+            mkr.on('click', () => {
+                enterLayeredGroup(Number(g.group_id), null, { fitBounds: true });
+            });
+            mkr.addTo(layerZoneLayer);
+        });
+    }
+
+    function enterLayeredGroup(groupId, targetFloorId = null, options = { fitBounds: true }) {
+        const grp = pointGroupById.get(Number(groupId));
+        if (!grp || !map) return;
+
+        activeLayeredGroup = grp;
+
+        let targetIdx = Number(grp.default_floor_index || 0);
+        if (targetFloorId !== null && targetFloorId !== undefined) {
+            const foundIdx = (grp.floors || []).findIndex((fl) => Number(fl.floor_id) === Number(targetFloorId));
+            if (foundIdx >= 0) targetIdx = foundIdx;
+        }
+        if (targetIdx < 0 || targetIdx >= (grp.floors || []).length) {
+            targetIdx = 0;
+        }
+
+        if (floorDockEl) floorDockEl.classList.add('open');
+        if (floorDockTitleEl) floorDockTitleEl.textContent = grp.title || 'Zona Berlapis';
+        if (btnToggleLayerEl) btnToggleLayerEl.classList.add('active');
+
+        if (window.innerWidth < 992 && layerDrawerEl) {
+            layerDrawerEl.classList.remove('open');
+        }
+
+        switchActiveFloor(targetIdx, options);
+        renderLayerZoneDrawer();
+    }
+
+    function switchActiveFloor(floorIdx, options = { fitBounds: true }) {
+        if (!activeLayeredGroup || !map || !overlayLayer) return;
+
+        activeFloorIndex = Number(floorIdx);
+        overlayLayer.clearLayers();
+        activeOverlayInstance = null;
+
+        const floors = activeLayeredGroup.floors || [];
+        const fl = activeFloorIndex >= 0 ? floors[activeFloorIndex] : null;
+
+        if (fl && fl.overlay && fl.overlay.url) {
+            const ov = fl.overlay;
+            const ovBounds = [[-ov.max_y, ov.min_x], [-ov.min_y, ov.max_x]];
+            activeOverlayInstance = L.imageOverlay(ov.url, ovBounds, {
+                opacity: overlayOpacity,
+                interactive: false,
+            }).addTo(overlayLayer);
+
+            leafletMapEl?.classList.add('imap-layered-active');
+
+            if (options?.fitBounds) {
+                map.fitBounds(ovBounds, { padding: [70, 70], maxZoom: isV2TileMode ? 1 : 5 });
+            }
+        } else {
+            leafletMapEl?.classList.remove('imap-layered-active');
+            if (options?.fitBounds && activeFloorIndex >= 0 && (activeLayeredGroup.anchor_x || activeLayeredGroup.anchor_y)) {
+                map.setView([-activeLayeredGroup.anchor_y, activeLayeredGroup.anchor_x], isV2TileMode ? -0.5 : 4);
+            }
+        }
+
+        renderFloorDockList();
+        renderLayerZones();
+        renderVisibleMarkers();
+
+        // Jika panel Petunjuk Akses Masuk sedang terbuka untuk group ini, segarkan ke lantai baru
+        if (entrancePanelEl?.classList.contains('open') && activeGuideData?.group?.group_id === activeLayeredGroup.group_id && fl) {
+            openAccessGuide({
+                groupId: activeLayeredGroup.group_id,
+                floorId: fl.floor_id,
+                targetTitle: fl.name || activeLayeredGroup.title,
+                keepView: true,
+            });
+        }
+    }
+
+    function renderFloorDockList() {
+        if (!floorDockListEl || !activeLayeredGroup) return;
+
+        const floors = activeLayeredGroup.floors || [];
+        const surfaceName = activeLayeredGroup.surface_name || 'Permukaan';
+
+        let html = `
+            <button type="button" class="imap-floor-item ${activeFloorIndex === -1 ? 'active' : ''}" data-pick-floor="-1">
+                <span class="d-flex align-items-center gap-2 text-truncate">
+                    <span class="imap-floor-code"><i class="bi bi-sun-fill"></i></span>
+                    <span class="text-truncate">Permukaan (${escapeHtml(surfaceName)})</span>
+                </span>
+                <span class="text-secondary" style="font-size: 0.65rem;">Intip</span>
+            </button>
+        `;
+
+        floors.forEach((fl, idx) => {
+            const isAct = idx === activeFloorIndex;
+            const entCount = (fl.entrance_ids || []).length;
+            const code = escapeHtml(fl.short_name || `L${idx + 1}`);
+            html += `
+                <button type="button" class="imap-floor-item ${isAct ? 'active' : ''}" data-pick-floor="${idx}">
+                    <span class="d-flex align-items-center gap-2 text-truncate">
+                        <span class="imap-floor-code">${code}</span>
+                        <span class="text-truncate" title="${escapeHtml(fl.name)}">${escapeHtml(fl.name)}</span>
+                    </span>
+                    <span class="d-flex align-items-center gap-1 flex-shrink-0" style="font-size: 0.65rem;">
+                        ${entCount > 0 ? `<span class="text-info" title="${entCount} Pintu Masuk"><i class="bi bi-door-open-fill"></i> ${entCount}</span>` : ''}
+                    </span>
+                </button>
+            `;
+        });
+
+        floorDockListEl.innerHTML = html;
+
+        floorDockListEl.querySelectorAll('[data-pick-floor]').forEach((btn) => {
+            btn.addEventListener('click', () => {
+                const idx = Number(btn.dataset.pickFloor);
+                switchActiveFloor(idx, { fitBounds: idx >= 0 });
+            });
+        });
+    }
+
+    function exitLayeredMode() {
+        activeLayeredGroup = null;
+        activeFloorIndex = -1;
+        activeOverlayInstance = null;
+        if (overlayLayer) overlayLayer.clearLayers();
+        leafletMapEl?.classList.remove('imap-layered-active');
+        floorDockEl?.classList.remove('open');
+        if (btnToggleLayerEl && !layerDrawerEl?.classList.contains('open')) {
+            btnToggleLayerEl.classList.remove('active');
+        }
+        renderLayerZoneDrawer();
+        renderLayerZones();
+        renderVisibleMarkers();
+    }
+
+    // Event listeners untuk Drawer & Floor Switcher Dock
+    btnToggleLayerEl?.addEventListener('click', () => {
+        if (!layerDrawerEl) return;
+        const willOpen = !layerDrawerEl.classList.contains('open');
+        layerDrawerEl.classList.toggle('open', willOpen);
+        btnToggleLayerEl.classList.toggle('active', willOpen || Boolean(activeLayeredGroup));
+        if (willOpen) {
+            renderLayerZoneDrawer();
+            layerZoneSearchEl?.focus();
+        }
+    });
+
+    document.getElementById('btnCloseLayerDrawer')?.addEventListener('click', () => {
+        layerDrawerEl?.classList.remove('open');
+        if (btnToggleLayerEl && !activeLayeredGroup) {
+            btnToggleLayerEl.classList.remove('active');
+        }
+    });
+
+    layerZoneSearchEl?.addEventListener('input', renderLayerZoneDrawer);
+    toggleOnlyOvZonesEl?.addEventListener('change', renderLayerZoneDrawer);
+
+    document.getElementById('btnExitLayeredMode')?.addEventListener('click', () => {
+        exitLayeredMode();
+    });
+
+    overlayOpacityEl?.addEventListener('input', (e) => {
+        const pct = Number(e.target.value || 95);
+        overlayOpacity = Math.max(0.35, Math.min(1, pct / 100));
+        if (overlayOpacityLblEl) overlayOpacityLblEl.textContent = `${pct}%`;
+        if (activeOverlayInstance) {
+            activeOverlayInstance.setOpacity(overlayOpacity);
+        }
+    });
+
+    toggleFocusFloorEl?.addEventListener('change', (e) => {
+        focusFloorMarkers = e.target.checked;
+        renderVisibleMarkers();
+    });
+
+    document.getElementById('btnDockRecenter')?.addEventListener('click', () => {
+        if (!activeLayeredGroup || !map) return;
+        const fl = activeFloorIndex >= 0 ? activeLayeredGroup.floors?.[activeFloorIndex] : activeLayeredGroup.floors?.[0];
+        if (fl?.overlay) {
+            const ov = fl.overlay;
+            map.fitBounds([[-ov.max_y, ov.min_x], [-ov.min_y, ov.max_x]], { padding: [70, 70], maxZoom: isV2TileMode ? 1 : 5 });
+        } else if (activeLayeredGroup.anchor_x || activeLayeredGroup.anchor_y) {
+            map.setView([-activeLayeredGroup.anchor_y, activeLayeredGroup.anchor_x], isV2TileMode ? -0.5 : 4);
+        }
+    });
+
+    document.getElementById('btnDockAccessGuide')?.addEventListener('click', () => {
+        if (!activeLayeredGroup) return;
+        const fl = activeFloorIndex >= 0
+            ? activeLayeredGroup.floors?.[activeFloorIndex]
+            : activeLayeredGroup.floors?.[activeLayeredGroup.default_floor_index || 0];
+
+        openAccessGuide({
+            groupId: activeLayeredGroup.group_id,
+            floorId: fl?.floor_id || null,
+            targetTitle: fl?.name || activeLayeredGroup.title,
+        });
+    });
+
+    // ════════════════════════════════════════════════════════════════════════
+    // ── PETUNJUK AKSES MASUK (ENTRANCE GUIDANCE + RUTE + FOTO PINTU MASUK) ─
+    // ════════════════════════════════════════════════════════════════════════
+    async function openAccessGuide({ groupId = null, floorId = null, markerId = null, targetTitle = '', targetX = null, targetY = null, keepView = false }) {
+        if (!CONFIG.activeRegion || !entrancePanelEl || !entranceBodyEl) return;
+
+        entrancePanelEl.classList.add('open');
+        if (entranceTitleEl) entranceTitleEl.textContent = targetTitle || 'Petunjuk Akses Masuk';
+        if (entranceSubEl) entranceSubEl.textContent = 'Memuat jalur pintu masuk & Teleport Waypoint terdekat...';
+        entranceBodyEl.innerHTML = `
+            <div class="text-center py-4 text-secondary small">
+                <div class="spinner-border spinner-border-sm text-info mb-2"></div>
+                <div>Mencari pintu masuk &amp; rute terbaik...</div>
+            </div>
+        `;
+
+        const cacheKey = `${CONFIG.activeRegion.id}|${groupId || 0}|${floorId || 0}|${markerId || 0}`;
+
+        try {
+            let data = accessGuideCache.get(cacheKey);
+            if (!data) {
+                const url = new URL(CONFIG.routes.accessGuide, window.location.origin);
+                url.searchParams.set('map_region_id', CONFIG.activeRegion.id);
+                if (groupId) url.searchParams.set('group_id', groupId);
+                if (floorId) url.searchParams.set('floor_id', floorId);
+                if (markerId) url.searchParams.set('marker_id', markerId);
+
+                const res = await fetch(url.toString(), { headers: { 'Accept': 'application/json' } });
+                if (!res.ok) throw new Error('Gagal memuat petunjuk akses masuk.');
+                data = await res.json();
+                accessGuideCache.set(cacheKey, data);
+            }
+
+            // Override target coordinates jika diberikan dari marker yang diklik
+            if (targetX !== null && targetY !== null && !data.target) {
+                data.target = { id: markerId, x: targetX, y: targetY };
+            }
+
+            activeGuideData = data;
+            selectedEntranceIdx = 0;
+
+            const headTitle = data.active_floor?.name || data.group?.title || targetTitle || 'Area Bawah Tanah';
+            const entCount = (data.entrances || []).length;
+            if (entranceTitleEl) entranceTitleEl.textContent = headTitle;
+            if (entranceSubEl) {
+                entranceSubEl.textContent = entCount > 0
+                    ? `${entCount} titik akses ditemukan${data.is_nearby_fallback ? ' (estimasi sekitar)' : ' (resmi HoYoLAB)'}`
+                    : 'Gunakan Teleport Waypoint terdekat untuk mengakses area ini';
+            }
+
+            renderEntrancePanelBody();
+            renderEntranceGuideOnMap(!keepView);
+        } catch (err) {
+            entranceBodyEl.innerHTML = `
+                <div class="alert alert-danger py-2 px-3 small mb-0">
+                    <i class="bi bi-exclamation-triangle me-1"></i>${escapeHtml(err.message || 'Gagal memuat petunjuk akses masuk.')}
+                </div>
+            `;
+        }
+    }
+
+    function renderEntrancePanelBody() {
+        if (!entranceBodyEl || !activeGuideData) return;
+
+        const entrances = activeGuideData.entrances || [];
+        if (entrances.length === 0) {
+            const fbWp = activeGuideData.fallback_waypoint;
+            entranceBodyEl.innerHTML = `
+                <div class="p-3 rounded-3 text-center" style="background:rgba(255,255,255,0.03); border:1px solid rgba(255,255,255,0.08);">
+                    <i class="bi bi-compass text-info fs-4"></i>
+                    <div class="fw-semibold text-light mt-1" style="font-size:0.8rem;">Tidak ada titik mulut gua khusus pada lapisan ini</div>
+                    <p class="text-secondary small mt-1 mb-2">
+                        Area ini kemungkinan diakses melalui quest dunia, lift/portal mekanisme, atau langsung dari Teleport Waypoint terdekat.
+                    </p>
+                    ${fbWp ? `
+                        <button type="button" class="btn btn-outline-warning btn-sm w-100 fw-semibold" id="btnFocusFallbackWp" style="font-size:0.74rem;">
+                            <i class="bi bi-geo-alt-fill me-1"></i>Lihat ${escapeHtml(fbWp.label_name)} Terdekat (~${fbWp.distance} unit)
+                        </button>
+                    ` : ''}
+                </div>
+            `;
+            document.getElementById('btnFocusFallbackWp')?.addEventListener('click', () => {
+                if (fbWp && map) {
+                    map.setView([-fbWp.y, fbWp.x], isV2TileMode ? -0.5 : 4, { animate: true });
+                }
+            });
+            return;
+        }
+
+        entranceBodyEl.innerHTML = entrances.map((ent, idx) => {
+            const isSel = idx === selectedEntranceIdx;
+            const wp = ent.nearest_waypoint;
+            const floorBadge = ent.is_active_floor
+                ? `<span class="badge bg-info-subtle text-info border border-info-subtle" style="font-size:0.62rem;">Lapisan Ini</span>`
+                : `<span class="badge bg-secondary-subtle text-secondary border border-secondary" style="font-size:0.62rem;">Lapisan Penghubung</span>`;
+            const nearestBadge = idx === 0
+                ? `<span class="badge bg-warning text-dark fw-bold" style="font-size:0.62rem;">Terdekat</span>`
+                : '';
+
+            const connectedFloorsText = (ent.floor_names || []).length > 0
+                ? `<div class="text-info mt-1" style="font-size:0.67rem;"><i class="bi bi-layers me-1"></i>Menuju: ${escapeHtml(ent.floor_names.join(' • '))}</div>`
+                : '';
+
+            const distMeta = ent.distance_to_target !== null && ent.distance_to_target !== undefined
+                ? `<span class="text-secondary" style="font-size:0.66rem;">• ~${ent.distance_to_target} unit (${escapeHtml(ent.direction_from_target || '-')})</span>`
+                : '';
+
+            return `
+                <div class="imap-entrance-card ${isSel ? 'is-selected' : ''}" data-entrance-card="${idx}">
+                    <div class="d-flex align-items-start gap-2">
+                        <span class="imap-entrance-num">P${idx + 1}</span>
+                        <div class="flex-grow-1 min-w-0">
+                            <div class="d-flex align-items-center flex-wrap gap-1">
+                                ${ent.icon_url ? `<img src="${escapeHtml(ent.icon_url)}" style="width:18px;height:18px;object-fit:contain;" alt="">` : ''}
+                                <span class="fw-bold text-light" style="font-size:0.78rem;">${escapeHtml(ent.label_name)}</span>
+                                ${nearestBadge}
+                                ${floorBadge}
+                            </div>
+                            <div class="text-secondary" style="font-size:0.66rem;">
+                                ID #${ent.point_id} (${Math.round(ent.x)}, ${Math.round(ent.y)}) ${distMeta}
+                            </div>
+                            ${connectedFloorsText}
+                        </div>
+                    </div>
+
+                    <p class="text-light mt-2 mb-2" style="font-size:0.73rem; line-height:1.45;">
+                        <i class="bi bi-info-circle-fill text-info me-1"></i>${escapeHtml(ent.access_hint)}
+                    </p>
+
+                    <div class="d-flex flex-wrap gap-1">
+                        <button type="button" class="btn btn-info btn-sm fw-semibold text-dark py-0 px-2" style="font-size:0.69rem;" data-focus-entrance="${idx}">
+                            <i class="bi bi-crosshair me-1"></i>Fokus Pintu
+                        </button>
+                        ${wp ? `
+                            <button type="button" class="btn btn-outline-warning btn-sm py-0 px-2" style="font-size:0.69rem;" data-focus-wp="${idx}" title="Arahkan ke ${escapeHtml(wp.label_name)} terdekat (~${wp.distance} unit)">
+                                <i class="bi bi-geo-alt me-1"></i>Waypoint Terdekat
+                            </button>
+                        ` : ''}
+                        <button type="button" class="btn btn-outline-light btn-sm py-0 px-2" style="font-size:0.69rem;" data-load-ent-photo="${idx}">
+                            <i class="bi bi-image me-1"></i>Foto &amp; Panduan
+                        </button>
+                    </div>
+
+                    <div class="mt-2" id="entranceDetailSlot-${idx}" style="display:none;"></div>
+                </div>
+            `;
+        }).join('');
+
+        entranceBodyEl.querySelectorAll('[data-focus-entrance]').forEach((btn) => {
+            btn.addEventListener('click', (e) => {
+                e.stopPropagation();
+                selectEntrance(Number(btn.dataset.focusEntrance), 'entrance');
+            });
+        });
+
+        entranceBodyEl.querySelectorAll('[data-focus-wp]').forEach((btn) => {
+            btn.addEventListener('click', (e) => {
+                e.stopPropagation();
+                selectEntrance(Number(btn.dataset.focusWp), 'waypoint');
+            });
+        });
+
+        entranceBodyEl.querySelectorAll('[data-load-ent-photo]').forEach((btn) => {
+            btn.addEventListener('click', (e) => {
+                e.stopPropagation();
+                toggleEntrancePhoto(Number(btn.dataset.loadEntPhoto));
+            });
+        });
+
+        entranceBodyEl.querySelectorAll('[data-entrance-card]').forEach((card) => {
+            card.addEventListener('click', () => {
+                selectEntrance(Number(card.dataset.entranceCard), 'entrance');
+            });
+        });
+    }
+
+    function selectEntrance(idx, focusMode = 'entrance') {
+        if (!activeGuideData || !activeGuideData.entrances?.[idx]) return;
+        selectedEntranceIdx = idx;
+
+        entranceBodyEl?.querySelectorAll('[data-entrance-card]').forEach((el) => {
+            el.classList.toggle('is-selected', Number(el.dataset.entranceCard) === idx);
+        });
+
+        renderEntranceGuideOnMap(false);
+
+        const ent = activeGuideData.entrances[idx];
+        if (!map) return;
+
+        if (focusMode === 'waypoint' && ent.nearest_waypoint) {
+            const wp = ent.nearest_waypoint;
+            const bounds = L.latLngBounds([
+                L.latLng(-wp.y, wp.x),
+                L.latLng(-ent.y, ent.x),
+            ]);
+            map.fitBounds(bounds, { padding: [90, 90], maxZoom: isV2TileMode ? 0.5 : 4.5 });
+        } else {
+            map.setView([-ent.y, ent.x], Math.max(map.getZoom(), isV2TileMode ? -0.5 : 4), { animate: true });
+        }
+    }
+
+    async function toggleEntrancePhoto(idx) {
+        const ent = activeGuideData?.entrances?.[idx];
+        const slot = document.getElementById(`entranceDetailSlot-${idx}`);
+        if (!ent || !slot) return;
+
+        if (slot.style.display === 'block') {
+            slot.style.display = 'none';
+            return;
+        }
+
+        slot.style.display = 'block';
+        slot.innerHTML = `
+            <div class="text-center py-2 text-secondary" style="font-size:0.7rem;">
+                <span class="spinner-border spinner-border-sm text-info me-1"></span>Memuat foto pintu masuk dari HoYoLAB...
+            </div>
+        `;
+
+        try {
+            let detail = entranceDetailCache.get(ent.id);
+            if (!detail) {
+                const url = new URL(`${CONFIG.routes.pointDetailBase}/${ent.id}/detail`, window.location.origin);
+                url.searchParams.set('lang', 'id-id');
+                const res = await fetch(url.toString(), { headers: { 'Accept': 'application/json' } });
+                if (!res.ok) throw new Error('Gagal memuat detail pintu masuk.');
+                detail = await res.json();
+                entranceDetailCache.set(ent.id, detail);
+            }
+
+            const imgHtml = detail?.img
+                ? `<div class="imap-popup-img-wrap mt-1 mb-1" onclick="window.openImapLightbox('${escapeHtml(detail.img)}')">
+                       <img src="${escapeHtml(detail.img)}" alt="Foto pintu masuk">
+                       <span class="imap-popup-img-hint"><i class="bi bi-arrows-fullscreen me-1"></i>Perbesar</span>
+                   </div>`
+                : `<div class="text-secondary fst-italic py-1 px-2 rounded" style="font-size:0.69rem; background:rgba(255,255,255,0.04);">
+                       Belum ada screenshot pintu masuk dari HoYoLAB untuk titik ini.
+                   </div>`;
+
+            const textHtml = detail?.content
+                ? `<div class="text-light mt-1" style="font-size:0.71rem; line-height:1.4; white-space:pre-line;">${escapeHtml(detail.content)}</div>`
+                : '';
+
+            const videoHtml = detail?.video
+                ? `<a href="${escapeHtml(detail.video)}" target="_blank" rel="noopener" class="btn btn-outline-info btn-sm w-100 mt-1 py-0" style="font-size:0.7rem;">
+                       <i class="bi bi-play-circle me-1"></i>Video Panduan Pintu Masuk
+                   </a>`
+                : '';
+
+            slot.innerHTML = imgHtml + textHtml + videoHtml;
+        } catch (err) {
+            slot.innerHTML = `<div class="text-danger small">${escapeHtml(err.message)}</div>`;
+        }
+    }
+
+    function renderEntranceGuideOnMap(fitToRoute = false) {
+        if (!map || !entranceGuideLayer) return;
+        entranceGuideLayer.clearLayers();
+        if (!activeGuideData) return;
+
+        const target = activeGuideData.target;
+        const entrances = activeGuideData.entrances || [];
+        const fitPoints = [];
+
+        if (target && target.x !== undefined && target.y !== undefined) {
+            const targetLatLng = L.latLng(-target.y, target.x);
+            fitPoints.push(targetLatLng);
+
+            L.circleMarker(targetLatLng, {
+                radius: 13,
+                color: '#ffd700',
+                weight: 2.5,
+                fillColor: '#ffd700',
+                fillOpacity: 0.14,
+                dashArray: '4 4',
+                interactive: false,
+            }).addTo(entranceGuideLayer);
+        }
+
+        entrances.forEach((ent, idx) => {
+            const isSel = idx === selectedEntranceIdx;
+            const entLatLng = L.latLng(-ent.y, ent.x);
+            if (isSel || idx === 0) fitPoints.push(entLatLng);
+
+            // Garis rute putus-putus dari Pintu Masuk menuju Target
+            if (target && target.x !== undefined && target.y !== undefined) {
+                L.polyline([entLatLng, L.latLng(-target.y, target.x)], {
+                    color: isSel ? '#38bdf8' : '#a78bfa',
+                    weight: isSel ? 3.5 : 2,
+                    opacity: isSel ? 0.92 : 0.45,
+                    dashArray: isSel ? '8 6' : '4 6',
+                    interactive: false,
+                }).addTo(entranceGuideLayer);
+            }
+
+            // Garis rute emas putus-putus dari Teleport Waypoint terdekat menuju Pintu Masuk terpilih
+            if (isSel && ent.nearest_waypoint) {
+                const wp = ent.nearest_waypoint;
+                const wpLatLng = L.latLng(-wp.y, wp.x);
+                L.polyline([wpLatLng, entLatLng], {
+                    color: '#ffd700',
+                    weight: 2.5,
+                    opacity: 0.85,
+                    dashArray: '5 7',
+                    interactive: false,
+                }).addTo(entranceGuideLayer);
+
+                const wpIconHtml = wp.icon_url
+                    ? `<img src="${escapeHtml(wp.icon_url)}" alt="">`
+                    : `<i class="bi bi-geo-alt-fill text-warning"></i>`;
+
+                const wpMarker = L.marker(wpLatLng, {
+                    icon: L.divIcon({
+                        className: '',
+                        html: `<div class="imap-wp-guide-pin">${wpIconHtml}<span class="imap-wp-guide-pin-tag">TP</span></div>`,
+                        iconSize: [32, 32],
+                        iconAnchor: [16, 16],
+                    }),
+                    zIndexOffset: 900,
+                });
+                wpMarker.bindTooltip(
+                    `<strong>${escapeHtml(wp.label_name)} Terdekat</strong><br>Arah ke Pintu P${idx + 1}: <strong>${escapeHtml(wp.direction_to_entrance)}</strong> (~${wp.distance} unit)`,
+                    { direction: 'top', offset: [0, -16] }
+                );
+                wpMarker.addTo(entranceGuideLayer);
+            }
+
+            // Pin Pintu Masuk bercahaya (P1, P2, ...)
+            const entIconHtml = ent.icon_url
+                ? `<img src="${escapeHtml(ent.icon_url)}" alt="">`
+                : `<i class="bi bi-door-open-fill text-light"></i>`;
+
+            const entMarker = L.marker(entLatLng, {
+                icon: L.divIcon({
+                    className: '',
+                    html: `<div class="imap-entrance-pin" style="${isSel ? 'border-color:#ffd700; transform:scale(1.1);' : 'opacity:0.85;'}">${entIconHtml}<span class="imap-entrance-pin-tag">P${idx + 1}</span></div>`,
+                    iconSize: [36, 36],
+                    iconAnchor: [18, 18],
+                }),
+                zIndexOffset: isSel ? 1100 : 950,
+            });
+
+            entMarker.bindTooltip(
+                `<strong>P${idx + 1} • ${escapeHtml(ent.label_name)}</strong><br><span style="font-size:11px;">Klik untuk fokus &amp; lihat foto pintu masuk</span>`,
+                { direction: 'top', offset: [0, -18] }
+            );
+
+            entMarker.on('click', () => {
+                selectEntrance(idx, 'entrance');
+                toggleEntrancePhoto(idx);
+                const cardEl = entranceBodyEl?.querySelector(`[data-entrance-card="${idx}"]`);
+                cardEl?.scrollIntoView({ behavior: 'smooth', block: 'nearest' });
+            });
+
+            entMarker.addTo(entranceGuideLayer);
+        });
+
+        // Jika tidak ada pintu masuk khusus, tampilkan fallback waypoint terdekat di peta
+        if (entrances.length === 0 && activeGuideData.fallback_waypoint) {
+            const wp = activeGuideData.fallback_waypoint;
+            const wpLatLng = L.latLng(-wp.y, wp.x);
+            fitPoints.push(wpLatLng);
+            if (target && target.x !== undefined && target.y !== undefined) {
+                L.polyline([wpLatLng, L.latLng(-target.y, target.x)], {
+                    color: '#ffd700',
+                    weight: 2.5,
+                    opacity: 0.85,
+                    dashArray: '5 7',
+                    interactive: false,
+                }).addTo(entranceGuideLayer);
+            }
+            const wpIconHtml = wp.icon_url
+                ? `<img src="${escapeHtml(wp.icon_url)}" alt="">`
+                : `<i class="bi bi-geo-alt-fill text-warning"></i>`;
+            L.marker(wpLatLng, {
+                icon: L.divIcon({
+                    className: '',
+                    html: `<div class="imap-wp-guide-pin">${wpIconHtml}<span class="imap-wp-guide-pin-tag">TP</span></div>`,
+                    iconSize: [32, 32],
+                    iconAnchor: [16, 16],
+                }),
+                zIndexOffset: 900,
+            }).addTo(entranceGuideLayer);
+        }
+
+        if (fitToRoute && fitPoints.length >= 2) {
+            map.fitBounds(L.latLngBounds(fitPoints), { padding: [95, 95], maxZoom: isV2TileMode ? 0.5 : 4.5 });
+        } else if (fitToRoute && fitPoints.length === 1) {
+            map.setView(fitPoints[0], Math.max(map.getZoom(), isV2TileMode ? -0.5 : 4), { animate: true });
+        }
+    }
+
+    function closeAccessGuide() {
+        activeGuideData = null;
+        if (entranceGuideLayer) entranceGuideLayer.clearLayers();
+        entrancePanelEl?.classList.remove('open');
+    }
+
+    document.getElementById('btnCloseEntrancePanel')?.addEventListener('click', closeAccessGuide);
+
     // ── Boot ───────────────────────────────────────────────────────────────
     restorePreferencesUI();
     applySidebarFilter();
     syncRewardEstimates();
+    updateLayerZoneCounter();
     initLeafletMap();
     if (activeLabels.size > 0) {
         fetchAndRenderMarkers();

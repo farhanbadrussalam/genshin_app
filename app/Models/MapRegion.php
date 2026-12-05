@@ -24,21 +24,23 @@ class MapRegion extends Model
         'slices_json',
         'anchors_json',
         'areas_json',
+        'point_groups_json',
         'last_synced_at',
     ];
 
     protected $casts = [
-        'hoyolab_map_id' => 'integer',
-        'total_width'    => 'integer',
-        'total_height'   => 'integer',
-        'origin_x'       => 'float',
-        'origin_y'       => 'float',
-        'min_zoom'       => 'integer',
-        'max_zoom'       => 'integer',
-        'slices_json'    => 'array',
-        'anchors_json'   => 'array',
-        'areas_json'     => 'array',
-        'last_synced_at' => 'datetime',
+        'hoyolab_map_id'    => 'integer',
+        'total_width'       => 'integer',
+        'total_height'      => 'integer',
+        'origin_x'          => 'float',
+        'origin_y'          => 'float',
+        'min_zoom'          => 'integer',
+        'max_zoom'          => 'integer',
+        'slices_json'       => 'array',
+        'anchors_json'      => 'array',
+        'areas_json'        => 'array',
+        'point_groups_json' => 'array',
+        'last_synced_at'    => 'datetime',
     ];
 
     public function categories(): HasMany

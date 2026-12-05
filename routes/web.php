@@ -248,6 +248,7 @@ Route::middleware('auth')->group(function () {
     Route::prefix('interactive-map')->name('interactive-map.')->group(function () {
         Route::get('/', [\App\Http\Controllers\InteractiveMapController::class, 'index'])->name('index');
         Route::get('/markers', [\App\Http\Controllers\InteractiveMapController::class, 'markers'])->name('markers');
+        Route::get('/access-guide', [\App\Http\Controllers\InteractiveMapController::class, 'accessGuide'])->name('access-guide');
         Route::get('/point/{mapMarker}/detail', [\App\Http\Controllers\InteractiveMapController::class, 'pointDetail'])->name('point-detail');
         Route::post('/toggle-found', [\App\Http\Controllers\InteractiveMapController::class, 'toggleFound'])->name('toggle-found');
         Route::post('/bulk-found', [\App\Http\Controllers\InteractiveMapController::class, 'bulkFound'])->name('bulk-found');

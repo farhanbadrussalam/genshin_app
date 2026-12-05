@@ -29,7 +29,7 @@ class SyncInteractiveMapCommand extends Command
             try {
                 $result = $syncService->syncMap($mapId, $lang);
                 $this->line(
-                    "  ✓ {$result['name']}: {$result['categories']} kategori, {$result['markers']} marker, {$result['anchors']} anchor wilayah."
+                    "  ✓ {$result['name']}: {$result['categories']} kategori, {$result['markers']} marker, {$result['anchors']} anchor wilayah, " . ($result['point_groups'] ?? 0) . ' zona berlapis.'
                 );
             } catch (\Throwable $e) {
                 $this->error("  ✗ Gagal sync map_id={$mapId}: {$e->getMessage()}");

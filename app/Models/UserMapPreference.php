@@ -18,15 +18,18 @@ class UserMapPreference extends Model
         'tab_mode',
         'hide_found',
         'show_anchors',
+        'altitude_filter',
+        'show_layer_badges',
     ];
 
     protected $casts = [
-        'game_account_id'  => 'integer',
-        'map_region_id'    => 'integer',
-        'selected_area_id' => 'integer',
-        'active_label_ids' => 'array',
-        'hide_found'       => 'boolean',
-        'show_anchors'     => 'boolean',
+        'game_account_id'   => 'integer',
+        'map_region_id'     => 'integer',
+        'selected_area_id'  => 'integer',
+        'active_label_ids'  => 'array',
+        'hide_found'        => 'boolean',
+        'show_anchors'      => 'boolean',
+        'show_layer_badges' => 'boolean',
     ];
 
     public function gameAccount(): BelongsTo

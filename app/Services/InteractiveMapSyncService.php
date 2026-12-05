@@ -13,7 +13,19 @@ use RuntimeException;
 class InteractiveMapSyncService
 {
     public const BASE_URL = 'https://sg-public-api-static.hoyolab.com/common/map_user/ys_obc/v1/map';
+    public const BASE_URL_V2 = 'https://sg-public-api-static.hoyolab.com/common/map_user/ys_obc/v2/map';
     public const BASE_URL_V3 = 'https://sg-public-api-static.hoyolab.com/common/map_user/ys_obc/v3/map';
+
+    /**
+     * Label ID resmi HoYoLAB untuk titik pintu masuk / jalur akses bawah tanah & bawah air.
+     * 410 = Mulut Gua, 490 = Jalur Dua Arah, 521 = Lubang Air, 489 = Jalur Bawah, 488 = Jalur Atas.
+     */
+    public const ENTRANCE_LABEL_IDS = [410, 490, 521, 489, 488];
+
+    /**
+     * Label ID resmi HoYoLAB untuk titik teleportasi (Teleport Waypoint & Statue of The Seven).
+     */
+    public const WAYPOINT_LABEL_IDS = [3, 2];
 
     /**
      * Daftar peta utama Genshin Impact di HoYoLAB Interactive Map.
@@ -191,14 +203,69 @@ class InteractiveMapSyncService
         ], 90);
         $pointList = $pointsRes['data']['point_list'] ?? [];
 
-        // Hitung jumlah marker per label_id
+        // 5. Fetch Point Groups (Penjelajahan Berlapis / Peta Bawah Tanah + Pintu Masuk)
+        $rawPointGroups = [];
+        try {
+            $pgRes = $this->requestJson('point_group', [
+                'map_id' => $hoyolabMapId,
+                'lang'   => $lang,
+            ], 30, self::BASE_URL_V2);
+            $rawPointGroups = is_array($pgRes['data']['list'] ?? null) ? $pgRes['data']['list'] : [];
+        } catch (\Throwable $e) {
+            Log::warning("InteractiveMapSyncService: gagal ambil point_group map_id={$hoyolabMapId}: {$e->getMessage()}");
+        }
+
+        // Hitung jumlah marker per label_id & bangun lookup ringan koordinat/area per point_id
         $countsByLabel = [];
+        $pointMetaMap  = [];
         foreach ($pointList as $pt) {
+            $pid = (int) ($pt['id'] ?? 0);
             $lid = (int) ($pt['label_id'] ?? 0);
             if ($lid > 0) {
                 $countsByLabel[$lid] = ($countsByLabel[$lid] ?? 0) + 1;
             }
+            if ($pid > 0) {
+                $pointMetaMap[$pid] = [
+                    'x'       => (float) ($pt['x_pos'] ?? 0),
+                    'y'       => (float) ($pt['y_pos'] ?? 0),
+                    'area_id' => (int) ($pt['area_id'] ?? 0),
+                ];
+            }
         }
+
+        // Bangun mapping fallback point_id -> {group_id, floor_id} dari point_group API
+        $pointToFloorMap = [];
+        foreach ($rawPointGroups as $rawGroup) {
+            if (!is_array($rawGroup)) {
+                continue;
+            }
+            $gid = (int) ($rawGroup['id'] ?? 0);
+            if ($gid <= 0) {
+                continue;
+            }
+            $floors = is_array($rawGroup['floors'] ?? null) ? $rawGroup['floors'] : [];
+            foreach ($floors as $fl) {
+                if (!is_array($fl)) {
+                    continue;
+                }
+                $fid = (int) ($fl['id'] ?? 0);
+                foreach ((array) ($fl['point_ids'] ?? []) as $pid) {
+                    $pidInt = (int) $pid;
+                    if ($pidInt > 0 && !isset($pointToFloorMap[$pidInt])) {
+                        $pointToFloorMap[$pidInt] = [
+                            'group_id' => $gid,
+                            'floor_id' => $fid > 0 ? $fid : null,
+                        ];
+                    }
+                }
+            }
+        }
+
+        // Normalisasi & simpan point_groups_json ke MapRegion
+        $pointGroups = $this->normalizePointGroups($rawPointGroups, $pointMetaMap, $anchors);
+        $region->forceFill([
+            'point_groups_json' => $pointGroups,
+        ])->save();
 
         // Upsert kategori
         $now          = now();
@@ -280,6 +347,10 @@ class InteractiveMapSyncService
                 continue;
             }
 
+            $pgField = is_array($pt['point_group'] ?? null) ? $pt['point_group'] : null;
+            $pgId    = (int) ($pgField['group_id'] ?? ($pointToFloorMap[$pointId]['group_id'] ?? 0));
+            $flId    = (int) ($pgField['floor_id'] ?? ($pointToFloorMap[$pointId]['floor_id'] ?? 0));
+
             $batch[] = [
                 'map_region_id'    => $region->id,
                 'hoyolab_point_id' => $pointId,
@@ -287,6 +358,9 @@ class InteractiveMapSyncService
                 'x_pos'            => (float) ($pt['x_pos'] ?? 0),
                 'y_pos'            => (float) ($pt['y_pos'] ?? 0),
                 'z_level'          => (int) ($pt['z_level'] ?? 0),
+                'icon_sign'        => max(0, min(255, (int) ($pt['icon_sign'] ?? 0))),
+                'point_group_id'   => $pgId > 0 ? $pgId : null,
+                'floor_id'         => $flId > 0 ? $flId : null,
                 'area_id'          => (int) ($pt['area_id'] ?? 0),
                 'created_at'       => $now,
                 'updated_at'       => $now,
@@ -296,7 +370,7 @@ class InteractiveMapSyncService
                 MapMarker::upsert(
                     $batch,
                     ['map_region_id', 'hoyolab_point_id'],
-                    ['hoyolab_label_id', 'x_pos', 'y_pos', 'z_level', 'area_id', 'updated_at']
+                    ['hoyolab_label_id', 'x_pos', 'y_pos', 'z_level', 'icon_sign', 'point_group_id', 'floor_id', 'area_id', 'updated_at']
                 );
                 $markerCount += count($batch);
                 $batch = [];
@@ -307,7 +381,7 @@ class InteractiveMapSyncService
             MapMarker::upsert(
                 $batch,
                 ['map_region_id', 'hoyolab_point_id'],
-                ['hoyolab_label_id', 'x_pos', 'y_pos', 'z_level', 'area_id', 'updated_at']
+                ['hoyolab_label_id', 'x_pos', 'y_pos', 'z_level', 'icon_sign', 'point_group_id', 'floor_id', 'area_id', 'updated_at']
             );
             $markerCount += count($batch);
         }
@@ -319,6 +393,7 @@ class InteractiveMapSyncService
             'categories'     => count($categoryRows),
             'markers'        => $markerCount,
             'anchors'        => count($anchors),
+            'point_groups'   => count($pointGroups),
             'synced_at'      => $region->last_synced_at?->toDateTimeString(),
         ];
     }
@@ -564,6 +639,307 @@ class InteractiveMapSyncService
         }
 
         return $areas;
+    }
+
+    /**
+     * Normalisasi daftar point_group (Penjelajahan Berlapis) dari HoYoLAB /v2/map/point_group
+     * menjadi struktur ringan untuk peta berlapis & petunjuk akses masuk.
+     *
+     * @param  array<int, mixed>  $rawGroups
+     * @param  array<int, array{x: float, y: float, area_id: int}>  $pointMetaMap
+     * @param  array<int, array<string, mixed>>  $anchors
+     * @return array<int, array<string, mixed>>
+     */
+    public function normalizePointGroups(array $rawGroups, array $pointMetaMap = [], array $anchors = []): array
+    {
+        $normalized = [];
+
+        foreach ($rawGroups as $raw) {
+            if (!is_array($raw)) {
+                continue;
+            }
+            $groupId = (int) ($raw['id'] ?? 0);
+            if ($groupId <= 0) {
+                continue;
+            }
+
+            $rawFloors = is_array($raw['floors'] ?? null) ? $raw['floors'] : [];
+            if (empty($rawFloors)) {
+                continue;
+            }
+
+            $floors           = [];
+            $floorNames       = [];
+            $allEntranceIds   = [];
+            $areaVotes        = [];
+            $sampleCoords     = [];
+            $hasAnyOverlay    = false;
+            $firstOverlayMid  = null;
+            $totalPoints      = 0;
+
+            foreach ($rawFloors as $idx => $fl) {
+                if (!is_array($fl)) {
+                    continue;
+                }
+
+                $floorId    = (int) ($fl['id'] ?? 0);
+                $floorName  = trim((string) ($fl['floor_name'] ?? ''));
+                $shortName  = trim((string) ($fl['floor_name_short'] ?? ''));
+                $pointIds   = array_values(array_unique(array_filter(
+                    array_map('intval', (array) ($fl['point_ids'] ?? [])),
+                    fn (int $id) => $id > 0
+                )));
+                $entranceIds = array_values(array_unique(array_filter(
+                    array_map('intval', (array) ($fl['entrance_ids'] ?? [])),
+                    fn (int $id) => $id > 0
+                )));
+
+                $totalPoints += count($pointIds);
+
+                foreach ($entranceIds as $eid) {
+                    $allEntranceIds[$eid] = true;
+                    if (isset($pointMetaMap[$eid])) {
+                        $aid = $pointMetaMap[$eid]['area_id'];
+                        if ($aid > 0) {
+                            $areaVotes[$aid] = ($areaVotes[$aid] ?? 0) + 2;
+                        }
+                        $sampleCoords[] = [$pointMetaMap[$eid]['x'], $pointMetaMap[$eid]['y']];
+                    }
+                }
+
+                foreach ($pointIds as $pid) {
+                    if (isset($pointMetaMap[$pid])) {
+                        $aid = $pointMetaMap[$pid]['area_id'];
+                        if ($aid > 0) {
+                            $areaVotes[$aid] = ($areaVotes[$aid] ?? 0) + 1;
+                        }
+                        if (count($sampleCoords) < 12) {
+                            $sampleCoords[] = [$pointMetaMap[$pid]['x'], $pointMetaMap[$pid]['y']];
+                        }
+                    }
+                }
+
+                $overlay   = null;
+                $rawOv     = is_array($fl['overlay'] ?? null) ? $fl['overlay'] : null;
+                $ovUrl     = trim((string) ($rawOv['url'] ?? ''));
+                if ($ovUrl !== '') {
+                    $lx = (float) ($rawOv['l_x'] ?? 0);
+                    $ly = (float) ($rawOv['l_y'] ?? 0);
+                    $rx = (float) ($rawOv['r_x'] ?? 0);
+                    $ry = (float) ($rawOv['r_y'] ?? 0);
+
+                    if ($lx !== $rx && $ly !== $ry) {
+                        $minX = min($lx, $rx);
+                        $maxX = max($lx, $rx);
+                        $minY = min($ly, $ry);
+                        $maxY = max($ly, $ry);
+
+                        $overlay = [
+                            'url'    => $ovUrl,
+                            'min_x'  => round($minX, 2),
+                            'max_x'  => round($maxX, 2),
+                            'min_y'  => round($minY, 2),
+                            'max_y'  => round($maxY, 2),
+                            'width'  => (int) ($rawOv['width'] ?? 0),
+                            'height' => (int) ($rawOv['height'] ?? 0),
+                        ];
+                        $hasAnyOverlay = true;
+                        if ($firstOverlayMid === null) {
+                            $firstOverlayMid = [($minX + $maxX) / 2, ($minY + $maxY) / 2];
+                        }
+                    }
+                }
+
+                if ($floorName !== '') {
+                    $floorNames[] = $floorName;
+                }
+
+                $displayFloorName = $floorName !== ''
+                    ? $floorName
+                    : (count($rawFloors) > 1 ? 'Lapisan ' . ($idx + 1) : 'Area Bawah Tanah');
+
+                if ($shortName === '') {
+                    if (preg_match('/\b(B\d+|L\d+|F\d+)\b/i', $displayFloorName, $m)) {
+                        $shortName = strtoupper($m[1]);
+                    } else {
+                        $shortName = 'L' . ($idx + 1);
+                    }
+                }
+
+                $floors[] = [
+                    'floor_id'       => $floorId,
+                    'name'           => $displayFloorName,
+                    'short_name'     => mb_substr($shortName, 0, 12),
+                    'vertical_space' => (int) ($fl['vertical_space'] ?? 0),
+                    'overlay'        => $overlay,
+                    'entrance_ids'   => $entranceIds,
+                    'point_count'    => count($pointIds),
+                ];
+            }
+
+            if (!$hasAnyOverlay && empty($allEntranceIds) && $totalPoints === 0) {
+                continue;
+            }
+
+            // Tentukan koordinat anchor untuk ikon area berlapis pada peta permukaan
+            $anchorX = (float) ($raw['underground_entrance_x_pos'] ?? 0);
+            $anchorY = (float) ($raw['underground_entrance_y_pos'] ?? 0);
+
+            if ($anchorX == 0.0 && $anchorY == 0.0) {
+                if ($firstOverlayMid !== null) {
+                    $anchorX = $firstOverlayMid[0];
+                    $anchorY = $firstOverlayMid[1];
+                } elseif (!empty($sampleCoords)) {
+                    $sumX = 0.0;
+                    $sumY = 0.0;
+                    foreach ($sampleCoords as $c) {
+                        $sumX += $c[0];
+                        $sumY += $c[1];
+                    }
+                    $anchorX = $sumX / count($sampleCoords);
+                    $anchorY = $sumY / count($sampleCoords);
+                }
+            }
+
+            // Tentukan area_id mayoritas
+            $areaId = 0;
+            if (!empty($areaVotes)) {
+                arsort($areaVotes);
+                $areaId = (int) array_key_first($areaVotes);
+            }
+
+            $surfaceName = trim((string) ($raw['g_floor_name'] ?? ''));
+            $title       = $this->deriveGroupTitle(
+                trim((string) ($raw['name'] ?? '')),
+                $surfaceName,
+                $floorNames,
+                $groupId,
+                $anchorX,
+                $anchorY,
+                $anchors
+            );
+
+            $defIdx = (int) ($raw['default_floor_index'] ?? 0);
+            if ($defIdx < 0 || $defIdx >= count($floors)) {
+                $defIdx = 0;
+            }
+
+            $normalized[] = [
+                'group_id'            => $groupId,
+                'title'               => $title,
+                'surface_name'        => $surfaceName !== '' ? $surfaceName : 'Permukaan',
+                'area_id'             => $areaId,
+                'default_floor_index' => $defIdx,
+                'anchor_x'            => round($anchorX, 2),
+                'anchor_y'            => round($anchorY, 2),
+                'has_overlay'         => $hasAnyOverlay,
+                'total_entrances'     => count($allEntranceIds),
+                'total_points'        => $totalPoints,
+                'floors'              => $floors,
+            ];
+        }
+
+        // Urutkan: area yang punya overlay dahulu, lalu berdasarkan nama agar rapi di daftar Penjelajahan Berlapis
+        usort($normalized, function (array $a, array $b): int {
+            if ($a['has_overlay'] !== $b['has_overlay']) {
+                return $b['has_overlay'] <=> $a['has_overlay'];
+            }
+            return strcasecmp($a['title'], $b['title']);
+        });
+
+        return $normalized;
+    }
+
+    /**
+     * Bentuk nama zona berlapis yang ringkas & mudah dibaca dari nama lantai HoYoLAB.
+     *
+     * @param  array<int, string>  $floorNames
+     * @param  array<int, array<string, mixed>>  $anchors
+     */
+    private function deriveGroupTitle(
+        string $rawName,
+        string $surfaceName,
+        array $floorNames,
+        int $groupId,
+        float $anchorX,
+        float $anchorY,
+        array $anchors
+    ): string {
+        if ($rawName !== '') {
+            return $rawName;
+        }
+
+        if (!empty($floorNames)) {
+            $first = $floorNames[0];
+            if (count($floorNames) === 1) {
+                $clean = preg_replace('/[_\s]+(B\d+|L\d+|F\d+)$/i', '', $first);
+                return trim($clean ?: $first);
+            }
+
+            // Coba ambil prefix sebelum " - " atau "_" yang sama antar lantai
+            $candidates = [];
+            foreach ($floorNames as $fn) {
+                $base = preg_split('/\s+-\s+|_(?=B\d+|L\d+|F\d+)/i', $fn)[0] ?? $fn;
+                $base = trim($base, " \t\n\r\0\x0B,-");
+                if ($base !== '') {
+                    $candidates[] = $base;
+                }
+            }
+
+            if (!empty($candidates)) {
+                $counts = array_count_values($candidates);
+                arsort($counts);
+                $top = (string) array_key_first($counts);
+                if ($counts[$top] >= 2 || mb_strlen($top) >= 4) {
+                    return $top;
+                }
+            }
+
+            return $first;
+        }
+
+        if ($surfaceName !== '' && !in_array(mb_strtolower($surfaceName), ['teyvat', 'permukaan'], true)) {
+            return $surfaceName;
+        }
+
+        $nearestAnchor = $this->findNearestAnchorName($anchorX, $anchorY, $anchors);
+        if ($nearestAnchor !== null) {
+            return "Gua Sekitar {$nearestAnchor}";
+        }
+
+        return "Area Bawah Tanah #{$groupId}";
+    }
+
+    /**
+     * Cari nama sub-area terdekat sebagai label bantu untuk gua tanpa nama lantai.
+     *
+     * @param  array<int, array<string, mixed>>  $anchors
+     */
+    private function findNearestAnchorName(float $x, float $y, array $anchors): ?string
+    {
+        if (empty($anchors) || ($x == 0.0 && $y == 0.0)) {
+            return null;
+        }
+
+        $bestName = null;
+        $bestDist = PHP_FLOAT_MAX;
+
+        foreach ($anchors as $a) {
+            if (empty($a['name'])) {
+                continue;
+            }
+            $dx = ((float) ($a['x'] ?? 0)) - $x;
+            $dy = ((float) ($a['y'] ?? 0)) - $y;
+            // Prioritaskan sub-area (is_parent = false) dibanding nama negara besar
+            $penalty = !empty($a['is_parent']) ? 4.0 : 1.0;
+            $distSq  = ($dx * $dx + $dy * $dy) * $penalty;
+            if ($distSq < $bestDist) {
+                $bestDist = $distSq;
+                $bestName = (string) $a['name'];
+            }
+        }
+
+        return $bestName;
     }
 
     private function isExplorationCategory(int $labelId, string $name): bool

@@ -229,7 +229,7 @@ class InteractiveMapController extends Controller
         }
 
         $markers = $query
-            ->select(['id', 'hoyolab_point_id', 'hoyolab_label_id', 'area_id', 'x_pos', 'y_pos', 'z_level'])
+            ->select(['id', 'hoyolab_point_id', 'hoyolab_label_id', 'area_id', 'x_pos', 'y_pos', 'z_level', 'icon_sign', 'point_group_id', 'floor_id'])
             ->get();
 
         $userMap = [];
@@ -247,19 +247,279 @@ class InteractiveMapController extends Controller
             $um = $userMap[$m->hoyolab_point_id] ?? null;
 
             return [
-                'id'       => $m->id,
-                'point_id' => $m->hoyolab_point_id,
-                'label_id' => $m->hoyolab_label_id,
-                'area_id'  => $m->area_id,
-                'x'        => $m->x_pos,
-                'y'        => $m->y_pos,
-                'z'        => $m->z_level,
-                'found'    => $um ? (bool) $um->is_found : false,
-                'notes'    => $um?->notes,
+                'id'        => $m->id,
+                'point_id'  => $m->hoyolab_point_id,
+                'label_id'  => $m->hoyolab_label_id,
+                'area_id'   => $m->area_id,
+                'x'         => $m->x_pos,
+                'y'         => $m->y_pos,
+                'z'         => $m->z_level,
+                'icon_sign' => (int) ($m->icon_sign ?? 0),
+                'group_id'  => $m->point_group_id ? (int) $m->point_group_id : null,
+                'floor_id'  => $m->floor_id ? (int) $m->floor_id : null,
+                'found'     => $um ? (bool) $um->is_found : false,
+                'notes'     => $um?->notes,
             ];
         })->values();
 
         return response()->json(['markers' => $payload]);
+    }
+
+    /**
+     * Ambil petunjuk akses masuk (daftar pintu masuk gua/jalur bawah/lubang air + waypoint terdekat + arahan)
+     * untuk zona berlapis (group_id/floor_id) atau marker bawah tanah/bawah air tertentu.
+     */
+    public function accessGuide(Request $request): JsonResponse
+    {
+        $validated = $request->validate([
+            'map_region_id' => ['required', 'integer', 'exists:map_regions,id'],
+            'group_id'      => ['nullable', 'integer'],
+            'floor_id'      => ['nullable', 'integer'],
+            'marker_id'     => ['nullable', 'integer'],
+        ]);
+
+        $region = MapRegion::findOrFail((int) $validated['map_region_id']);
+        $targetMarker = null;
+
+        if (!empty($validated['marker_id'])) {
+            $targetMarker = MapMarker::where('map_region_id', $region->id)
+                ->where('id', (int) $validated['marker_id'])
+                ->first();
+        }
+
+        $groupId = !empty($validated['group_id'])
+            ? (int) $validated['group_id']
+            : ($targetMarker?->point_group_id ? (int) $targetMarker->point_group_id : null);
+
+        $floorId = !empty($validated['floor_id'])
+            ? (int) $validated['floor_id']
+            : ($targetMarker?->floor_id ? (int) $targetMarker->floor_id : null);
+
+        $group       = $groupId ? $this->findPointGroup($region, $groupId) : null;
+        $activeFloor = null;
+
+        // Kumpulkan entrance_ids per floor di dalam group
+        $entranceMetaByPointId = [];
+        if ($group) {
+            $floors = is_array($group['floors'] ?? null) ? $group['floors'] : [];
+            foreach ($floors as $idx => $fl) {
+                $fid   = (int) ($fl['floor_id'] ?? 0);
+                $fname = (string) ($fl['name'] ?? ('Lapisan ' . ($idx + 1)));
+
+                if ($floorId !== null && $fid === $floorId) {
+                    $activeFloor = $fl;
+                }
+
+                foreach ((array) ($fl['entrance_ids'] ?? []) as $eid) {
+                    $eidInt = (int) $eid;
+                    if ($eidInt <= 0) {
+                        continue;
+                    }
+                    if (!isset($entranceMetaByPointId[$eidInt])) {
+                        $entranceMetaByPointId[$eidInt] = [
+                            'floor_ids'       => [],
+                            'floor_names'     => [],
+                            'is_active_floor' => false,
+                        ];
+                    }
+                    if (!in_array($fid, $entranceMetaByPointId[$eidInt]['floor_ids'], true)) {
+                        $entranceMetaByPointId[$eidInt]['floor_ids'][]   = $fid;
+                        $entranceMetaByPointId[$eidInt]['floor_names'][] = $fname;
+                    }
+                    if ($floorId === null || $fid === $floorId) {
+                        $entranceMetaByPointId[$eidInt]['is_active_floor'] = true;
+                    }
+                }
+            }
+
+            if ($activeFloor === null && !empty($floors)) {
+                $defIdx      = (int) ($group['default_floor_index'] ?? 0);
+                $activeFloor = $floors[$defIdx] ?? $floors[0];
+                $floorId     = (int) ($activeFloor['floor_id'] ?? 0);
+                foreach ($entranceMetaByPointId as $eid => &$meta) {
+                    $meta['is_active_floor'] = in_array($floorId, $meta['floor_ids'], true);
+                }
+                unset($meta);
+            }
+        }
+
+        // Tentukan titik referensi (marker target atau pusat lantai/group) untuk hitung jarak & fallback terdekat
+        $refX = null;
+        $refY = null;
+        if ($targetMarker) {
+            $refX = (float) $targetMarker->x_pos;
+            $refY = (float) $targetMarker->y_pos;
+        } elseif ($activeFloor && is_array($activeFloor['overlay'] ?? null)) {
+            $ov   = $activeFloor['overlay'];
+            $refX = (((float) ($ov['min_x'] ?? 0)) + ((float) ($ov['max_x'] ?? 0))) / 2;
+            $refY = (((float) ($ov['min_y'] ?? 0)) + ((float) ($ov['max_y'] ?? 0))) / 2;
+        } elseif ($group) {
+            $refX = (float) ($group['anchor_x'] ?? 0);
+            $refY = (float) ($group['anchor_y'] ?? 0);
+        }
+
+        $entranceMarkers  = collect();
+        $isNearbyFallback = false;
+
+        if (!empty($entranceMetaByPointId)) {
+            $entranceMarkers = MapMarker::where('map_region_id', $region->id)
+                ->whereIn('hoyolab_point_id', array_keys($entranceMetaByPointId))
+                ->get(['id', 'hoyolab_point_id', 'hoyolab_label_id', 'area_id', 'x_pos', 'y_pos', 'z_level', 'icon_sign', 'point_group_id', 'floor_id', 'cached_img_url', 'cached_content', 'cached_video_url']);
+        }
+
+        // Fallback cerdas: jika lantai/marker bawah tanah tidak punya entrance_ids resmi di HoYoLAB,
+        // cari pintu masuk gua / lubang air / jalur bawah terdekat di sekitar koordinat target.
+        if ($entranceMarkers->isEmpty() && $refX !== null && $refY !== null) {
+            $isNearbyFallback = true;
+            $searchRadius     = 1400.0;
+            $candidates       = MapMarker::where('map_region_id', $region->id)
+                ->whereIn('hoyolab_label_id', InteractiveMapSyncService::ENTRANCE_LABEL_IDS)
+                ->whereBetween('x_pos', [$refX - $searchRadius, $refX + $searchRadius])
+                ->whereBetween('y_pos', [$refY - $searchRadius, $refY + $searchRadius])
+                ->get(['id', 'hoyolab_point_id', 'hoyolab_label_id', 'area_id', 'x_pos', 'y_pos', 'z_level', 'icon_sign', 'point_group_id', 'floor_id', 'cached_img_url', 'cached_content', 'cached_video_url']);
+
+            $entranceMarkers = $candidates
+                ->sortBy(fn (MapMarker $m) => hypot($m->x_pos - $refX, $m->y_pos - $refY))
+                ->take(4)
+                ->values();
+        }
+
+        // Ambil kategori untuk label pintu masuk & waypoint
+        $neededLabelIds = array_values(array_unique(array_merge(
+            $entranceMarkers->pluck('hoyolab_label_id')->map(fn ($v) => (int) $v)->all(),
+            InteractiveMapSyncService::WAYPOINT_LABEL_IDS
+        )));
+
+        $categoryMap = MapCategory::where('map_region_id', $region->id)
+            ->whereIn('hoyolab_label_id', $neededLabelIds)
+            ->get(['hoyolab_label_id', 'name', 'icon_url'])
+            ->keyBy('hoyolab_label_id');
+
+        // Ambil Teleport Waypoint / Statue of The Seven di sekitar area pintu masuk untuk petunjuk rute tercepat
+        $waypoints = collect();
+        if ($entranceMarkers->isNotEmpty() || ($refX !== null && $refY !== null)) {
+            $allXs = $entranceMarkers->pluck('x_pos')->map(fn ($v) => (float) $v)->all();
+            $allYs = $entranceMarkers->pluck('y_pos')->map(fn ($v) => (float) $v)->all();
+            if ($refX !== null && $refY !== null) {
+                $allXs[] = $refX;
+                $allYs[] = $refY;
+            }
+            $pad  = 1800.0;
+            $minX = min($allXs) - $pad;
+            $maxX = max($allXs) + $pad;
+            $minY = min($allYs) - $pad;
+            $maxY = max($allYs) + $pad;
+
+            $waypoints = MapMarker::where('map_region_id', $region->id)
+                ->whereIn('hoyolab_label_id', InteractiveMapSyncService::WAYPOINT_LABEL_IDS)
+                ->whereBetween('x_pos', [$minX, $maxX])
+                ->whereBetween('y_pos', [$minY, $maxY])
+                ->get(['id', 'hoyolab_point_id', 'hoyolab_label_id', 'x_pos', 'y_pos', 'icon_sign']);
+        }
+
+        $targetIconSign = $targetMarker ? (int) ($targetMarker->icon_sign ?? 0) : 0;
+
+        $entrancesPayload = $entranceMarkers->map(function (MapMarker $em) use (
+            $entranceMetaByPointId,
+            $categoryMap,
+            $waypoints,
+            $refX,
+            $refY,
+            $targetIconSign,
+            $activeFloor,
+            $isNearbyFallback
+        ) {
+            $cat  = $categoryMap->get($em->hoyolab_label_id);
+            $meta = $entranceMetaByPointId[$em->hoyolab_point_id] ?? [
+                'floor_ids'       => $activeFloor ? [(int) ($activeFloor['floor_id'] ?? 0)] : [],
+                'floor_names'     => $activeFloor ? [(string) ($activeFloor['name'] ?? 'Lapisan Aktif')] : [],
+                'is_active_floor' => true,
+            ];
+
+            $distToTarget = ($refX !== null && $refY !== null)
+                ? (int) round(hypot($em->x_pos - $refX, $em->y_pos - $refY))
+                : null;
+
+            $dirFromTarget = ($refX !== null && $refY !== null)
+                ? $this->compassDirection($refX, $refY, (float) $em->x_pos, (float) $em->y_pos)
+                : null;
+
+            $nearestWp = $this->findNearestWaypoint((float) $em->x_pos, (float) $em->y_pos, $waypoints, $categoryMap, (int) $em->hoyolab_point_id);
+            $labelName = $cat?->name ?? 'Pintu Masuk';
+
+            return [
+                'id'                    => $em->id,
+                'point_id'              => $em->hoyolab_point_id,
+                'label_id'              => $em->hoyolab_label_id,
+                'label_name'            => $labelName,
+                'icon_url'              => $cat?->icon_url,
+                'x'                     => $em->x_pos,
+                'y'                     => $em->y_pos,
+                'z'                     => $em->z_level,
+                'icon_sign'             => (int) ($em->icon_sign ?? 0),
+                'is_active_floor'       => (bool) $meta['is_active_floor'],
+                'floor_ids'             => $meta['floor_ids'],
+                'floor_names'           => $meta['floor_names'],
+                'distance_to_target'    => $distToTarget,
+                'direction_from_target' => $dirFromTarget,
+                'access_hint'           => $this->buildAccessHint(
+                    (int) $em->hoyolab_label_id,
+                    $labelName,
+                    $meta['floor_names'],
+                    $targetIconSign,
+                    $isNearbyFallback,
+                    $nearestWp
+                ),
+                'cached_img'            => $em->cached_img_url,
+                'cached_content'        => $em->cached_content,
+                'cached_video'          => $em->cached_video_url,
+                'nearest_waypoint'      => $nearestWp,
+            ];
+        })->sort(function (array $a, array $b): int {
+            if ($a['is_active_floor'] !== $b['is_active_floor']) {
+                return $b['is_active_floor'] <=> $a['is_active_floor'];
+            }
+            $da = $a['distance_to_target'] ?? PHP_INT_MAX;
+            $db = $b['distance_to_target'] ?? PHP_INT_MAX;
+            return $da <=> $db;
+        })->values();
+
+        // Jika tidak ada pintu masuk sama sekali namun ada Waypoint terdekat, sertakan sebagai referensi akses
+        $fallbackWaypoint = null;
+        if ($entrancesPayload->isEmpty() && $refX !== null && $refY !== null) {
+            $fallbackWaypoint = $this->findNearestWaypoint($refX, $refY, $waypoints, $categoryMap, $targetMarker?->hoyolab_point_id);
+        }
+
+        return response()->json([
+            'ok'                 => true,
+            'group'              => $group ? [
+                'group_id'     => $group['group_id'],
+                'title'        => $group['title'],
+                'surface_name' => $group['surface_name'] ?? 'Permukaan',
+                'floors_count' => count($group['floors'] ?? []),
+            ] : null,
+            'active_floor'       => $activeFloor ? [
+                'floor_id'   => $activeFloor['floor_id'],
+                'name'       => $activeFloor['name'],
+                'short_name' => $activeFloor['short_name'] ?? '',
+            ] : null,
+            'target'             => $targetMarker ? [
+                'id'        => $targetMarker->id,
+                'point_id'  => $targetMarker->hoyolab_point_id,
+                'x'         => $targetMarker->x_pos,
+                'y'         => $targetMarker->y_pos,
+                'icon_sign' => $targetIconSign,
+            ] : ($refX !== null && $refY !== null ? [
+                'id'        => null,
+                'point_id'  => null,
+                'x'         => $refX,
+                'y'         => $refY,
+                'icon_sign' => 1,
+            ] : null),
+            'is_nearby_fallback' => $isNearbyFallback,
+            'entrances'          => $entrancesPayload,
+            'fallback_waypoint'  => $fallbackWaypoint,
+        ]);
     }
 
     /**
@@ -293,22 +553,54 @@ class InteractiveMapController extends Controller
             }
         }
 
+        // Lengkapi info lapisan (Penjelajahan Berlapis) jika marker terhubung ke point_group
+        $layerMeta = [
+            'group_id'       => $mapMarker->point_group_id ? (int) $mapMarker->point_group_id : null,
+            'floor_id'       => $mapMarker->floor_id ? (int) $mapMarker->floor_id : null,
+            'group_title'    => null,
+            'floor_name'     => null,
+            'has_overlay'    => false,
+            'entrance_count' => 0,
+        ];
+
+        if ($mapMarker->point_group_id) {
+            $grp = $this->findPointGroup($region, (int) $mapMarker->point_group_id);
+            if ($grp) {
+                $layerMeta['group_title']    = $grp['title'] ?? null;
+                $layerMeta['has_overlay']    = (bool) ($grp['has_overlay'] ?? false);
+                $layerMeta['entrance_count'] = (int) ($grp['total_entrances'] ?? 0);
+                foreach ((array) ($grp['floors'] ?? []) as $fl) {
+                    if ((int) ($fl['floor_id'] ?? 0) === (int) $mapMarker->floor_id) {
+                        $layerMeta['floor_name'] = $fl['name'] ?? null;
+                        break;
+                    }
+                }
+            }
+        }
+
         return response()->json([
-            'id'            => $mapMarker->id,
-            'point_id'      => $mapMarker->hoyolab_point_id,
-            'label_id'      => $mapMarker->hoyolab_label_id,
-            'category_name' => $category?->name ?? 'Marker',
-            'category_icon' => $category?->icon_url,
-            'x'             => $mapMarker->x_pos,
-            'y'             => $mapMarker->y_pos,
-            'content'       => $detail['content'],
-            'img'           => $detail['img'],
-            'video'         => $detail['video'],
-            'lang'          => $detail['lang'],
-            'from_cache'    => $detail['from_cache'],
-            'is_found'      => $userState ? (bool) $userState->is_found : false,
-            'notes'         => $userState?->notes,
-            'found_at'      => $userState?->found_at?->diffForHumans(),
+            'id'             => $mapMarker->id,
+            'point_id'       => $mapMarker->hoyolab_point_id,
+            'label_id'       => $mapMarker->hoyolab_label_id,
+            'category_name'  => $category?->name ?? 'Marker',
+            'category_icon'  => $category?->icon_url,
+            'x'              => $mapMarker->x_pos,
+            'y'              => $mapMarker->y_pos,
+            'icon_sign'      => (int) ($mapMarker->icon_sign ?? 0),
+            'group_id'       => $layerMeta['group_id'],
+            'floor_id'       => $layerMeta['floor_id'],
+            'group_title'    => $layerMeta['group_title'],
+            'floor_name'     => $layerMeta['floor_name'],
+            'has_overlay'    => $layerMeta['has_overlay'],
+            'entrance_count' => $layerMeta['entrance_count'],
+            'content'        => $detail['content'],
+            'img'            => $detail['img'],
+            'video'          => $detail['video'],
+            'lang'           => $detail['lang'],
+            'from_cache'     => $detail['from_cache'],
+            'is_found'       => $userState ? (bool) $userState->is_found : false,
+            'notes'          => $userState?->notes,
+            'found_at'       => $userState?->found_at?->diffForHumans(),
         ]);
     }
 
@@ -597,14 +889,16 @@ class InteractiveMapController extends Controller
     public function savePreferences(Request $request): JsonResponse
     {
         $validated = $request->validate([
-            'game_account_id'  => ['required', 'integer'],
-            'map_region_id'    => ['required', 'integer', 'exists:map_regions,id'],
-            'selected_area_id' => ['nullable', 'integer'],
-            'active_label_ids' => ['nullable', 'array'],
+            'game_account_id'    => ['required', 'integer'],
+            'map_region_id'      => ['required', 'integer', 'exists:map_regions,id'],
+            'selected_area_id'   => ['nullable', 'integer'],
+            'active_label_ids'   => ['nullable', 'array'],
             'active_label_ids.*' => ['integer'],
-            'tab_mode'         => ['nullable', 'in:exploration,all'],
-            'hide_found'       => ['nullable', 'boolean'],
-            'show_anchors'     => ['nullable', 'boolean'],
+            'tab_mode'           => ['nullable', 'in:exploration,all'],
+            'hide_found'         => ['nullable', 'boolean'],
+            'show_anchors'       => ['nullable', 'boolean'],
+            'altitude_filter'    => ['nullable', 'in:all,surface,underground'],
+            'show_layer_badges'  => ['nullable', 'boolean'],
         ]);
 
         $account = GameAccount::findOrFail((int) $validated['game_account_id']);
@@ -624,11 +918,15 @@ class InteractiveMapController extends Controller
                 'map_region_id'   => (int) $validated['map_region_id'],
             ],
             [
-                'selected_area_id' => $selectedAreaId,
-                'active_label_ids' => $activeLabelIds,
-                'tab_mode'         => $validated['tab_mode'] ?? 'exploration',
-                'hide_found'       => (bool) ($validated['hide_found'] ?? false),
-                'show_anchors'     => (bool) ($validated['show_anchors'] ?? true),
+                'selected_area_id'  => $selectedAreaId,
+                'active_label_ids'  => $activeLabelIds,
+                'tab_mode'          => $validated['tab_mode'] ?? 'exploration',
+                'hide_found'        => (bool) ($validated['hide_found'] ?? false),
+                'show_anchors'      => (bool) ($validated['show_anchors'] ?? true),
+                'altitude_filter'   => $validated['altitude_filter'] ?? 'all',
+                'show_layer_badges' => array_key_exists('show_layer_badges', $validated)
+                    ? (bool) $validated['show_layer_badges']
+                    : true,
             ]
         );
 
@@ -660,11 +958,13 @@ class InteractiveMapController extends Controller
         $lang = (string) ($validated['lang'] ?? 'id-id');
 
         try {
-            $result = $this->syncService->syncMap($mapId, $lang);
+            $result   = $this->syncService->syncMap($mapId, $lang);
+            $pgCount  = (int) ($result['point_groups'] ?? 0);
+            $pgSuffix = $pgCount > 0 ? ", {$pgCount} zona berlapis" : '';
 
             return response()->json([
                 'ok'      => true,
-                'message' => "Berhasil sinkronisasi {$result['name']} ({$result['markers']} marker, {$result['categories']} kategori).",
+                'message' => "Berhasil sinkronisasi {$result['name']} ({$result['markers']} marker, {$result['categories']} kategori{$pgSuffix}).",
                 'data'    => $result,
             ]);
         } catch (\Throwable $e) {
@@ -673,5 +973,139 @@ class InteractiveMapController extends Controller
                 'message' => 'Gagal sinkronisasi peta: ' . $e->getMessage(),
             ], 500);
         }
+    }
+
+    /**
+     * Cari definisi point_group di dalam MapRegion::$point_groups_json.
+     *
+     * @return array<string, mixed>|null
+     */
+    private function findPointGroup(MapRegion $region, int $groupId): ?array
+    {
+        $groups = is_array($region->point_groups_json) ? $region->point_groups_json : [];
+        foreach ($groups as $g) {
+            if (is_array($g) && (int) ($g['group_id'] ?? 0) === $groupId) {
+                return $g;
+            }
+        }
+        return null;
+    }
+
+    /**
+     * Cari Teleport Waypoint / Statue of The Seven terdekat dari koordinat pintu masuk.
+     *
+     * @param  \Illuminate\Support\Collection<int, MapMarker>  $waypoints
+     * @param  \Illuminate\Support\Collection<int, MapCategory>  $categoryMap
+     * @return array<string, mixed>|null
+     */
+    private function findNearestWaypoint(
+        float $x,
+        float $y,
+        $waypoints,
+        $categoryMap,
+        ?int $excludePointId = null
+    ): ?array {
+        $best     = null;
+        $bestDist = PHP_FLOAT_MAX;
+
+        foreach ($waypoints as $wp) {
+            if ($excludePointId !== null && (int) $wp->hoyolab_point_id === $excludePointId) {
+                continue;
+            }
+            $d = hypot(((float) $wp->x_pos) - $x, ((float) $wp->y_pos) - $y);
+            if ($d < $bestDist) {
+                $bestDist = $d;
+                $best     = $wp;
+            }
+        }
+
+        if (!$best) {
+            return null;
+        }
+
+        $wpCat = $categoryMap->get($best->hoyolab_label_id);
+
+        return [
+            'id'                    => $best->id,
+            'point_id'              => $best->hoyolab_point_id,
+            'label_id'              => $best->hoyolab_label_id,
+            'label_name'            => $wpCat?->name ?? 'Teleport Waypoint',
+            'icon_url'              => $wpCat?->icon_url,
+            'x'                     => $best->x_pos,
+            'y'                     => $best->y_pos,
+            'icon_sign'             => (int) ($best->icon_sign ?? 0),
+            'distance'              => (int) round($bestDist),
+            'direction_to_entrance' => $this->compassDirection((float) $best->x_pos, (float) $best->y_pos, $x, $y),
+        ];
+    }
+
+    /**
+     * Hitung arah mata angin bahasa Indonesia dari titik A ke titik B pada sistem koordinat HoYoLAB
+     * (+x = Timur, -x = Barat, -y = Utara, +y = Selatan).
+     */
+    private function compassDirection(float $fromX, float $fromY, float $toX, float $toY): string
+    {
+        $dx = $toX - $fromX;
+        $dy = $toY - $fromY;
+        if (abs($dx) < 1e-3 && abs($dy) < 1e-3) {
+            return 'Tepat di Lokasi';
+        }
+
+        // Sudut 0° = Utara (-y), searah jarum jam: 90° = Timur (+x), 180° = Selatan (+y), 270° = Barat (-x)
+        $deg = rad2deg(atan2($dx, -$dy));
+        if ($deg < 0) {
+            $deg += 360;
+        }
+
+        $dirs = ['Utara', 'Timur Laut', 'Timur', 'Tenggara', 'Selatan', 'Barat Daya', 'Barat', 'Barat Laut'];
+        $idx  = (int) round($deg / 45) % 8;
+
+        return $dirs[$idx];
+    }
+
+    /**
+     * Susun teks petunjuk akses masuk berbahasa Indonesia sesuai jenis pintu masuk & lapisan target.
+     *
+     * @param  array<int, string>  $floorNames
+     * @param  array<string, mixed>|null  $nearestWp
+     */
+    private function buildAccessHint(
+        int $labelId,
+        string $labelName,
+        array $floorNames,
+        int $targetIconSign,
+        bool $isNearbyFallback,
+        ?array $nearestWp
+    ): string {
+        $floorDesc = !empty($floorNames)
+            ? implode(' / ', array_slice($floorNames, 0, 2))
+            : 'area bawah tanah terkait';
+
+        $baseHint = match ($labelId) {
+            410 => "Masuk melalui Mulut Gua menuju {$floorDesc}.",
+            521 => "Menyelam dan masuk melalui Lubang Air menuju {$floorDesc}.",
+            490 => "Gunakan Jalur Dua Arah (terowongan/lift penghubung) untuk berpindah ke {$floorDesc}.",
+            489 => "Ikuti Jalur Bawah (lorong/tangga menurun) menuju {$floorDesc}.",
+            488 => "Naik melalui Jalur Atas untuk mencapai {$floorDesc}.",
+            3, 2 => "Gunakan {$labelName} untuk langsung berpindah ke dalam {$floorDesc}.",
+            default => "Gunakan titik akses {$labelName} untuk memasuki {$floorDesc}.",
+        };
+
+        if ($targetIconSign === 2 || $targetIconSign === 3) {
+            if ($labelId !== 521 && !in_array($labelId, [3, 2], true)) {
+                $baseHint .= ' Area ini berada di bawah air / gua terendam.';
+            }
+        }
+
+        if ($nearestWp && !in_array($labelId, [3, 2], true)) {
+            $wpLayerTag = ((int) ($nearestWp['icon_sign'] ?? 0)) > 0 ? ' (bawah tanah/air)' : '';
+            $baseHint .= " Dari {$nearestWp['label_name']}{$wpLayerTag} terdekat, bergerak ke arah {$nearestWp['direction_to_entrance']} (~{$nearestWp['distance']} unit peta).";
+        }
+
+        if ($isNearbyFallback) {
+            $baseHint .= ' (Estimasi pintu masuk terdekat di sekitar titik target.)';
+        }
+
+        return $baseHint;
     }
 }
