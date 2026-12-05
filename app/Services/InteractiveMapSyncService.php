@@ -5,13 +5,17 @@ namespace App\Services;
 use App\Models\MapCategory;
 use App\Models\MapMarker;
 use App\Models\MapRegion;
+use Illuminate\Database\Schema\Blueprint;
 use Illuminate\Support\Facades\DB;
 use Illuminate\Support\Facades\Http;
 use Illuminate\Support\Facades\Log;
+use Illuminate\Support\Facades\Schema;
 use RuntimeException;
 
 class InteractiveMapSyncService
 {
+    private static bool $layeredSchemaVerified = false;
+
     public const BASE_URL = 'https://sg-public-api-static.hoyolab.com/common/map_user/ys_obc/v1/map';
     public const BASE_URL_V2 = 'https://sg-public-api-static.hoyolab.com/common/map_user/ys_obc/v2/map';
     public const BASE_URL_V3 = 'https://sg-public-api-static.hoyolab.com/common/map_user/ys_obc/v3/map';
@@ -93,6 +97,87 @@ class InteractiveMapSyncService
     ];
 
     /**
+     * Pastikan kolom Penjelajahan Berlapis sudah ada di database (berguna untuk deployment
+     * serverless seperti Vercel yang tidak otomatis menjalankan `php artisan migrate`).
+     */
+    public function ensureLayeredExplorationSchema(bool $force = false): void
+    {
+        if (self::$layeredSchemaVerified && !$force) {
+            return;
+        }
+
+        if (!Schema::hasTable('map_regions') || !Schema::hasTable('map_markers')) {
+            return;
+        }
+
+        $changed = false;
+
+        if (!Schema::hasColumn('map_regions', 'point_groups_json')) {
+            Schema::table('map_regions', function (Blueprint $table) {
+                $table->longText('point_groups_json')->nullable()->after('areas_json');
+            });
+            $changed = true;
+        }
+
+        $addIconSign = !Schema::hasColumn('map_markers', 'icon_sign');
+        $addGroupId  = !Schema::hasColumn('map_markers', 'point_group_id');
+        $addFloorId  = !Schema::hasColumn('map_markers', 'floor_id');
+
+        if ($addIconSign || $addGroupId || $addFloorId) {
+            Schema::table('map_markers', function (Blueprint $table) use ($addIconSign, $addGroupId, $addFloorId) {
+                if ($addIconSign) {
+                    $table->unsignedTinyInteger('icon_sign')->default(0)->after('z_level');
+                }
+                if ($addGroupId) {
+                    $table->unsignedInteger('point_group_id')->nullable()->after('icon_sign');
+                }
+                if ($addFloorId) {
+                    $table->unsignedInteger('floor_id')->nullable()->after('point_group_id');
+                }
+                if ($addGroupId && $addFloorId) {
+                    $table->index(['map_region_id', 'point_group_id', 'floor_id'], 'map_mkr_region_group_floor_idx');
+                }
+                if ($addIconSign) {
+                    $table->index(['map_region_id', 'icon_sign'], 'map_mkr_region_sign_idx');
+                }
+            });
+            $changed = true;
+        }
+
+        if (Schema::hasTable('user_map_preferences')) {
+            $addAltFilter   = !Schema::hasColumn('user_map_preferences', 'altitude_filter');
+            $addLayerBadges = !Schema::hasColumn('user_map_preferences', 'show_layer_badges');
+
+            if ($addAltFilter || $addLayerBadges) {
+                Schema::table('user_map_preferences', function (Blueprint $table) use ($addAltFilter, $addLayerBadges) {
+                    if ($addAltFilter) {
+                        $table->string('altitude_filter', 20)->default('all')->after('show_anchors');
+                    }
+                    if ($addLayerBadges) {
+                        $table->boolean('show_layer_badges')->default(true)->after('altitude_filter');
+                    }
+                });
+                $changed = true;
+            }
+        }
+
+        // Catat di tabel migrations agar `php artisan migrate` berikutnya tetap sinkron & idempoten
+        if ($changed && Schema::hasTable('migrations')) {
+            $migrationName = '2026_12_05_120000_add_layered_exploration_to_interactive_map';
+            $exists = DB::table('migrations')->where('migration', $migrationName)->exists();
+            if (!$exists) {
+                $nextBatch = ((int) DB::table('migrations')->max('batch')) + 1;
+                DB::table('migrations')->insert([
+                    'migration' => $migrationName,
+                    'batch'     => max(1, $nextBatch),
+                ]);
+            }
+        }
+
+        self::$layeredSchemaVerified = true;
+    }
+
+    /**
      * Sinkronisasi satu peta lengkap: map info (slices), anchors, label tree, dan seluruh marker.
      *
      * @return array<string, mixed>
@@ -101,6 +186,8 @@ class InteractiveMapSyncService
     {
         @set_time_limit(0);
         @ini_set('memory_limit', '512M');
+
+        $this->ensureLayeredExplorationSchema();
 
         // 1. Fetch Map Info dari v3/map/info agar mendapat detail_v2 (WebP tiles penuh termasuk Natlan/Nod-Krai/Snezhnaya)
         $infoRes = $this->requestJson('info', [

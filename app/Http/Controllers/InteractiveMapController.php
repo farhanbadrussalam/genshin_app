@@ -25,6 +25,8 @@ class InteractiveMapController extends Controller
      */
     public function index(Request $request): View
     {
+        $this->syncService->ensureLayeredExplorationSchema();
+
         $accounts = GameAccount::orderBy('nickname')->get();
 
         $activeAccountId = $request->query('account_id')
@@ -228,6 +230,8 @@ class InteractiveMapController extends Controller
             $query->where('area_id', $areaId);
         }
 
+        $this->syncService->ensureLayeredExplorationSchema();
+
         $markers = $query
             ->select(['id', 'hoyolab_point_id', 'hoyolab_label_id', 'area_id', 'x_pos', 'y_pos', 'z_level', 'icon_sign', 'point_group_id', 'floor_id'])
             ->get();
@@ -271,6 +275,8 @@ class InteractiveMapController extends Controller
      */
     public function accessGuide(Request $request): JsonResponse
     {
+        $this->syncService->ensureLayeredExplorationSchema();
+
         $validated = $request->validate([
             'map_region_id' => ['required', 'integer', 'exists:map_regions,id'],
             'group_id'      => ['nullable', 'integer'],
@@ -888,6 +894,8 @@ class InteractiveMapController extends Controller
      */
     public function savePreferences(Request $request): JsonResponse
     {
+        $this->syncService->ensureLayeredExplorationSchema();
+
         $validated = $request->validate([
             'game_account_id'    => ['required', 'integer'],
             'map_region_id'      => ['required', 'integer', 'exists:map_regions,id'],

@@ -2441,6 +2441,7 @@
                 maxZoom: maxNativeZoom + 2,
                 zoomSnap: 0.5,
                 zoomDelta: 0.5,
+                zoomControl: false,
                 attributionControl: false,
                 maxBounds: [
                     [-maxY - 3500, minX - 3500],
@@ -2489,6 +2490,7 @@
                 maxZoom: 6,
                 zoomSnap: 0.5,
                 zoomDelta: 0.5,
+                zoomControl: false,
                 attributionControl: false,
                 maxBounds: [
                     [-maxY - 2500, minX - 2500],
@@ -2518,6 +2520,9 @@
             setStatus('Belum ada data peta — klik tombol Sync di sidebar');
             return;
         }
+
+        // Posisikan tombol zoom (+ / -) di kiri bawah agar tidak bertumpuk dengan tombol Filter & Penjelajahan Berlapis
+        L.control.zoom({ position: 'bottomleft' }).addTo(map);
 
         // Fokuskan kamera ke wilayah yang dipilih (misal Mondstadt / Liyue / Natlan / Nod-Krai / Snezhnaya)
         if (CONFIG.activeArea) {

@@ -511,4 +511,26 @@ class InteractiveMapLayeredExplorationTest extends TestCase
         $this->assertSame(91, $marker->point_group_id);
         $this->assertSame(81, $marker->floor_id);
     }
+
+    public function test_ensure_layered_schema_adds_missing_columns_automatically(): void
+    {
+        \Illuminate\Support\Facades\Schema::table('map_regions', function (\Illuminate\Database\Schema\Blueprint $table) {
+            $table->dropColumn('point_groups_json');
+        });
+        \Illuminate\Support\Facades\Schema::table('user_map_preferences', function (\Illuminate\Database\Schema\Blueprint $table) {
+            $table->dropColumn(['altitude_filter', 'show_layer_badges']);
+        });
+
+        $this->assertFalse(\Illuminate\Support\Facades\Schema::hasColumn('map_regions', 'point_groups_json'));
+        $this->assertFalse(\Illuminate\Support\Facades\Schema::hasColumn('user_map_preferences', 'altitude_filter'));
+
+        app(InteractiveMapSyncService::class)->ensureLayeredExplorationSchema(true);
+
+        $this->assertTrue(\Illuminate\Support\Facades\Schema::hasColumn('map_regions', 'point_groups_json'));
+        $this->assertTrue(\Illuminate\Support\Facades\Schema::hasColumn('map_markers', 'icon_sign'));
+        $this->assertTrue(\Illuminate\Support\Facades\Schema::hasColumn('map_markers', 'point_group_id'));
+        $this->assertTrue(\Illuminate\Support\Facades\Schema::hasColumn('map_markers', 'floor_id'));
+        $this->assertTrue(\Illuminate\Support\Facades\Schema::hasColumn('user_map_preferences', 'altitude_filter'));
+        $this->assertTrue(\Illuminate\Support\Facades\Schema::hasColumn('user_map_preferences', 'show_layer_badges'));
+    }
 }
