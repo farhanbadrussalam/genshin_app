@@ -244,6 +244,15 @@ Route::middleware('auth')->group(function () {
     Route::get('build-planner', [\App\Http\Controllers\BuildPlannerController::class, 'index'])
         ->name('build-planner.index');
 
+    // ─── Peta Interaktif Eksplorasi (HoYoLAB Public API + Leaflet.js) ────────
+    Route::prefix('interactive-map')->name('interactive-map.')->group(function () {
+        Route::get('/', [\App\Http\Controllers\InteractiveMapController::class, 'index'])->name('index');
+        Route::get('/markers', [\App\Http\Controllers\InteractiveMapController::class, 'markers'])->name('markers');
+        Route::get('/point/{mapMarker}/detail', [\App\Http\Controllers\InteractiveMapController::class, 'pointDetail'])->name('point-detail');
+        Route::post('/toggle-found', [\App\Http\Controllers\InteractiveMapController::class, 'toggleFound'])->name('toggle-found');
+        Route::post('/sync', [\App\Http\Controllers\InteractiveMapController::class, 'sync'])->name('sync');
+    });
+
     // ─── AI Model & Quota Settings ───────────────────────────────────────────
     Route::prefix('settings')->name('settings.')->group(function () {
         Route::get('/ai', [\App\Http\Controllers\AiSettingController::class, 'index'])->name('ai');

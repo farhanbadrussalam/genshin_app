@@ -3,7 +3,8 @@
     $isGenshinRoute = request()->routeIs(
         'inventory.*', 'character.*', 'weapon.*', 'artifact.*', 'artifact-scoring.*', 'artifact-advisor.*',
         'enemy.*', 'material.*', 'family.*', 'task.*', 'calculator.*', 'party.*', 'spiral-abyss.*',
-        'wish-tracker.*', 'redeem-codes.*', 'daily-resin.*', 'farming-planner.*', 'build-planner.*', 'settings.*'
+        'wish-tracker.*', 'redeem-codes.*', 'daily-resin.*', 'farming-planner.*', 'build-planner.*',
+        'interactive-map.*', 'settings.*'
     );
     if ($isGenshinRoute && !$activeGame) {
         session(['active_game' => 'genshin_impact']);
@@ -113,11 +114,17 @@
 
           {{-- Dropdown Planner & Tools --}}
           <li class="nav-item dropdown">
-            <a class="nav-link dropdown-toggle {{ request()->routeIs('task.*', 'build-planner.*', 'farming-planner.*', 'calculator.*', 'party.*', 'spiral-abyss.*', 'wish-tracker.*', 'redeem-codes.*') ? 'active' : '' }}" 
+            <a class="nav-link dropdown-toggle {{ request()->routeIs('task.*', 'build-planner.*', 'farming-planner.*', 'interactive-map.*', 'calculator.*', 'party.*', 'spiral-abyss.*', 'wish-tracker.*', 'redeem-codes.*') ? 'active' : '' }}" 
                href="#" role="button" data-bs-toggle="dropdown" aria-expanded="false">
               <i class="bi bi-kanban-fill me-1 text-gold"></i>Planner & Tools
             </a>
             <ul class="dropdown-menu dropdown-menu-dark border-secondary shadow-lg">
+              <li>
+                <a class="dropdown-item {{ request()->routeIs('interactive-map.*') ? 'active' : '' }}" href="{{ route('interactive-map.index') }}">
+                  <i class="bi bi-compass-fill me-2 text-warning"></i>Peta Interaktif Eksplorasi
+                </a>
+              </li>
+              <li><hr class="dropdown-divider border-secondary opacity-25"></li>
               <li>
                 <a class="dropdown-item {{ request()->routeIs('wish-tracker.*') ? 'active' : '' }}" href="{{ route('wish-tracker.index') }}">
                   <i class="bi bi-stars me-2 text-warning"></i>Wish &amp; Primogem Tracker
