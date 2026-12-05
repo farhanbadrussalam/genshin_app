@@ -251,9 +251,12 @@ Route::middleware('auth')->group(function () {
         Route::get('/access-guide', [\App\Http\Controllers\InteractiveMapController::class, 'accessGuide'])->name('access-guide');
         Route::get('/point/{mapMarker}/detail', [\App\Http\Controllers\InteractiveMapController::class, 'pointDetail'])->name('point-detail');
         Route::post('/toggle-found', [\App\Http\Controllers\InteractiveMapController::class, 'toggleFound'])->name('toggle-found');
+        Route::post('/save-note', [\App\Http\Controllers\InteractiveMapController::class, 'saveNote'])->name('save-note');
         Route::post('/bulk-found', [\App\Http\Controllers\InteractiveMapController::class, 'bulkFound'])->name('bulk-found');
         Route::post('/bulk-points', [\App\Http\Controllers\InteractiveMapController::class, 'bulkPoints'])->name('bulk-points');
         Route::post('/preferences', [\App\Http\Controllers\InteractiveMapController::class, 'savePreferences'])->name('save-preferences');
+        Route::get('/export-progress', [\App\Http\Controllers\InteractiveMapController::class, 'exportProgress'])->name('export-progress');
+        Route::post('/import-progress', [\App\Http\Controllers\InteractiveMapController::class, 'importProgress'])->name('import-progress');
         Route::post('/sync', [\App\Http\Controllers\InteractiveMapController::class, 'sync'])->name('sync');
     });
 

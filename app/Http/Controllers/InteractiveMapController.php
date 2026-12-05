@@ -889,8 +889,72 @@ class InteractiveMapController extends Controller
     }
 
     /**
-     * Simpan preferensi filter (wilayah terpilih, kategori aktif, mode tab, hide_found, show_anchors)
-     * ke database per GameAccount agar saat dibuka kembali tidak perlu memilih ulang.
+     * Simpan atau hapus catatan pribadi (notes) pada marker tertentu tanpa mengubah status is_found.
+     */
+    public function saveNote(Request $request): JsonResponse
+    {
+        $validated = $request->validate([
+            'game_account_id'  => ['required', 'integer'],
+            'map_region_id'    => ['required', 'integer', 'exists:map_regions,id'],
+            'hoyolab_point_id' => ['required', 'integer'],
+            'notes'            => ['nullable', 'string', 'max:500'],
+        ]);
+
+        $account  = GameAccount::findOrFail((int) $validated['game_account_id']);
+        $regionId = (int) $validated['map_region_id'];
+        $pointId  = (int) $validated['hoyolab_point_id'];
+        $cleanNote = trim((string) ($validated['notes'] ?? ''));
+        $noteVal   = $cleanNote !== '' ? $cleanNote : null;
+
+        $record = UserMapMarker::where('game_account_id', $account->id)
+            ->where('map_region_id', $regionId)
+            ->where('hoyolab_point_id', $pointId)
+            ->first();
+
+        if ($record) {
+            if ($noteVal === null && !$record->is_found) {
+                $record->delete();
+                return response()->json([
+                    'ok'               => true,
+                    'hoyolab_point_id' => $pointId,
+                    'notes'            => null,
+                    'is_found'         => false,
+                ]);
+            }
+
+            $record->notes = $noteVal;
+            $record->save();
+
+            return response()->json([
+                'ok'               => true,
+                'hoyolab_point_id' => $pointId,
+                'notes'            => $record->notes,
+                'is_found'         => (bool) $record->is_found,
+            ]);
+        }
+
+        if ($noteVal !== null) {
+            $record = UserMapMarker::create([
+                'game_account_id'  => $account->id,
+                'map_region_id'    => $regionId,
+                'hoyolab_point_id' => $pointId,
+                'is_found'         => false,
+                'notes'            => $noteVal,
+                'found_at'         => null,
+            ]);
+        }
+
+        return response()->json([
+            'ok'               => true,
+            'hoyolab_point_id' => $pointId,
+            'notes'            => $noteVal,
+            'is_found'         => false,
+        ]);
+    }
+
+    /**
+     * Simpan preferensi filter (wilayah terpilih, kategori aktif, mode tab, hide_found, show_anchors,
+     * altitude_filter, show_layer_badges, enable_clustering) ke database per GameAccount.
      */
     public function savePreferences(Request $request): JsonResponse
     {
@@ -907,6 +971,7 @@ class InteractiveMapController extends Controller
             'show_anchors'       => ['nullable', 'boolean'],
             'altitude_filter'    => ['nullable', 'in:all,surface,underground'],
             'show_layer_badges'  => ['nullable', 'boolean'],
+            'enable_clustering'  => ['nullable', 'boolean'],
         ]);
 
         $account = GameAccount::findOrFail((int) $validated['game_account_id']);
@@ -935,6 +1000,9 @@ class InteractiveMapController extends Controller
                 'show_layer_badges' => array_key_exists('show_layer_badges', $validated)
                     ? (bool) $validated['show_layer_badges']
                     : true,
+                'enable_clustering' => array_key_exists('enable_clustering', $validated)
+                    ? (bool) $validated['enable_clustering']
+                    : true,
             ]
         );
 
@@ -942,6 +1010,319 @@ class InteractiveMapController extends Controller
             'ok'         => true,
             'message'    => 'Filter & wilayah berhasil disimpan.',
             'preference' => $pref,
+        ]);
+    }
+
+    /**
+     * Ekspor backup progres peta (marker sudah diambil & catatan pribadi) dalam format JSON portabel
+     * berbasis hoyolab_map_id & hoyolab_point_id per GameAccount.
+     */
+    public function exportProgress(Request $request)
+    {
+        $validated = $request->validate([
+            'game_account_id' => ['required', 'integer'],
+            'map_region_id'   => ['nullable', 'integer', 'exists:map_regions,id'],
+            'scope'           => ['nullable', 'in:all,current'],
+        ]);
+
+        $account = GameAccount::findOrFail((int) $validated['game_account_id']);
+        $scope   = (string) ($validated['scope'] ?? 'all');
+        $regionFilterId = ($scope === 'current' && !empty($validated['map_region_id']))
+            ? (int) $validated['map_region_id']
+            : null;
+
+        $query = DB::table('user_map_markers as umm')
+            ->join('map_regions as mr', 'mr.id', '=', 'umm.map_region_id')
+            ->where('umm.game_account_id', $account->id)
+            ->where(function ($q) {
+                $q->where('umm.is_found', true)
+                  ->orWhere(function ($q2) {
+                      $q2->whereNotNull('umm.notes')
+                         ->where('umm.notes', '!=', '');
+                  });
+            });
+
+        if ($regionFilterId !== null) {
+            $query->where('umm.map_region_id', $regionFilterId);
+        }
+
+        $rows = $query
+            ->orderBy('mr.hoyolab_map_id')
+            ->orderBy('umm.hoyolab_point_id')
+            ->get([
+                'mr.hoyolab_map_id',
+                'mr.name as map_name',
+                'umm.hoyolab_point_id',
+                'umm.is_found',
+                'umm.notes',
+                'umm.found_at',
+            ]);
+
+        $mapsGrouped = [];
+        $foundTotal  = 0;
+        $notesTotal  = 0;
+
+        foreach ($rows as $r) {
+            $hMapId = (int) $r->hoyolab_map_id;
+            if (!isset($mapsGrouped[$hMapId])) {
+                $mapsGrouped[$hMapId] = [
+                    'hoyolab_map_id' => $hMapId,
+                    'name'           => (string) $r->map_name,
+                    'markers'        => [],
+                ];
+            }
+
+            $isFound = (bool) $r->is_found;
+            $note    = ($r->notes !== null && trim((string) $r->notes) !== '') ? (string) $r->notes : null;
+            if ($isFound) {
+                $foundTotal++;
+            }
+            if ($note !== null) {
+                $notesTotal++;
+            }
+
+            $mapsGrouped[$hMapId]['markers'][] = [
+                'point_id' => (int) $r->hoyolab_point_id,
+                'is_found' => $isFound,
+                'notes'    => $note,
+                'found_at' => $r->found_at ? (string) $r->found_at : null,
+            ];
+        }
+
+        $backup = [
+            'app'            => 'Akasha Hub - Peta Interaktif',
+            'format_version' => 1,
+            'exported_at'    => now()->toIso8601String(),
+            'scope'          => $regionFilterId !== null ? 'current' : 'all',
+            'account'        => [
+                'uid'      => (string) $account->uid,
+                'nickname' => (string) ($account->nickname ?? ''),
+            ],
+            'summary'        => [
+                'maps_count'    => count($mapsGrouped),
+                'total_records' => $rows->count(),
+                'found_count'   => $foundTotal,
+                'notes_count'   => $notesTotal,
+            ],
+            'maps'           => array_values($mapsGrouped),
+        ];
+
+        $safeUid  = preg_replace('/[^a-zA-Z0-9_-]/', '', (string) $account->uid) ?: 'account';
+        $filename = "akasha-map-backup-{$safeUid}-" . now()->format('Ymd-His') . '.json';
+
+        return response(
+            json_encode($backup, JSON_PRETTY_PRINT | JSON_UNESCAPED_UNICODE | JSON_UNESCAPED_SLASHES),
+            200,
+            [
+                'Content-Type'        => 'application/json; charset=UTF-8',
+                'Content-Disposition' => "attachment; filename=\"{$filename}\"",
+            ]
+        );
+    }
+
+    /**
+     * Impor backup progres peta JSON (mode merge / replace) ke GameAccount aktif.
+     */
+    public function importProgress(Request $request): JsonResponse
+    {
+        $validated = $request->validate([
+            'game_account_id' => ['required', 'integer'],
+            'mode'            => ['required', 'in:merge,replace'],
+            'fallback_map_id' => ['nullable', 'integer'],
+            'backup'          => ['required', 'array'],
+        ]);
+
+        $account       = GameAccount::findOrFail((int) $validated['game_account_id']);
+        $mode          = (string) $validated['mode'];
+        $fallbackMapId = !empty($validated['fallback_map_id']) ? (int) $validated['fallback_map_id'] : 2;
+        $backup        = $validated['backup'];
+
+        // Normalisasi format input: dukung format resmi Akasha Hub v1 (`maps: [...]`) maupun format ringkas (`point_ids: [...]`)
+        $normalizedMaps = [];
+        if (isset($backup['maps']) && is_array($backup['maps'])) {
+            foreach ($backup['maps'] as $mEntry) {
+                if (!is_array($mEntry)) {
+                    continue;
+                }
+                $hMapId = (int) ($mEntry['hoyolab_map_id'] ?? $mEntry['map_id'] ?? 0);
+                if ($hMapId <= 0 || !is_array($mEntry['markers'] ?? null)) {
+                    continue;
+                }
+                $normalizedMaps[$hMapId] = $mEntry['markers'];
+            }
+        } elseif (isset($backup['point_ids']) && is_array($backup['point_ids'])) {
+            $hMapId = (int) ($backup['hoyolab_map_id'] ?? $backup['map_id'] ?? $fallbackMapId);
+            $normalizedMaps[$hMapId] = array_map(
+                fn ($pid) => ['point_id' => (int) $pid, 'is_found' => true, 'notes' => null],
+                $backup['point_ids']
+            );
+        } elseif (array_is_list($backup) && !empty($backup) && is_numeric($backup[0])) {
+            $normalizedMaps[$fallbackMapId] = array_map(
+                fn ($pid) => ['point_id' => (int) $pid, 'is_found' => true, 'notes' => null],
+                $backup
+            );
+        }
+
+        if (empty($normalizedMaps)) {
+            return response()->json([
+                'ok'      => false,
+                'message' => 'Format file backup JSON tidak valid atau tidak berisi data marker.',
+            ], 422);
+        }
+
+        $regionsByHoyolabId = MapRegion::whereIn('hoyolab_map_id', array_keys($normalizedMaps))
+            ->get(['id', 'hoyolab_map_id', 'name'])
+            ->keyBy('hoyolab_map_id');
+
+        $now             = now();
+        $importedMaps    = 0;
+        $importedRecords = 0;
+        $foundImported   = 0;
+        $notesImported   = 0;
+        $skippedMaps     = [];
+
+        foreach ($normalizedMaps as $hMapId => $rawMarkers) {
+            $region = $regionsByHoyolabId->get($hMapId);
+            if (!$region) {
+                $skippedMaps[] = InteractiveMapSyncService::SUPPORTED_MAPS[$hMapId] ?? "Map #{$hMapId}";
+                continue;
+            }
+
+            // Dedup per point_id dalam file
+            $deduped = [];
+            foreach ($rawMarkers as $item) {
+                if (is_numeric($item)) {
+                    $pid = (int) $item;
+                    if ($pid > 0) {
+                        $deduped[$pid] = ['is_found' => true, 'notes' => null, 'found_at' => $now];
+                    }
+                    continue;
+                }
+                if (!is_array($item)) {
+                    continue;
+                }
+                $pid = (int) ($item['point_id'] ?? $item['hoyolab_point_id'] ?? 0);
+                if ($pid <= 0) {
+                    continue;
+                }
+                $isFound = array_key_exists('is_found', $item) ? (bool) $item['is_found'] : true;
+                $rawNote = isset($item['notes']) ? trim((string) $item['notes']) : '';
+                $note    = $rawNote !== '' ? mb_substr($rawNote, 0, 500) : null;
+
+                if (!$isFound && $note === null) {
+                    continue;
+                }
+
+                $foundAt = null;
+                if ($isFound) {
+                    if (!empty($item['found_at'])) {
+                        try {
+                            $foundAt = \Illuminate\Support\Carbon::parse((string) $item['found_at']);
+                        } catch (\Throwable) {
+                            $foundAt = $now;
+                        }
+                    } else {
+                        $foundAt = $now;
+                    }
+                }
+
+                $deduped[$pid] = [
+                    'is_found' => $isFound,
+                    'notes'    => $note,
+                    'found_at' => $foundAt,
+                ];
+            }
+
+            if ($mode === 'replace') {
+                UserMapMarker::where('game_account_id', $account->id)
+                    ->where('map_region_id', $region->id)
+                    ->delete();
+            }
+
+            // Pada mode merge, jaga status & catatan lama agar tidak terhapus secara tidak sengaja
+            $existingMap = [];
+            if ($mode === 'merge' && !empty($deduped)) {
+                foreach (array_chunk(array_keys($deduped), 1000) as $idChunk) {
+                    $existingRows = UserMapMarker::where('game_account_id', $account->id)
+                        ->where('map_region_id', $region->id)
+                        ->whereIn('hoyolab_point_id', $idChunk)
+                        ->get(['hoyolab_point_id', 'is_found', 'notes', 'found_at']);
+                    foreach ($existingRows as $er) {
+                        $existingMap[(int) $er->hoyolab_point_id] = $er;
+                    }
+                }
+            }
+
+            $rows = [];
+            foreach ($deduped as $pid => $entry) {
+                $isFound = $entry['is_found'];
+                $note    = $entry['notes'];
+                $foundAt = $entry['found_at'];
+
+                if ($mode === 'merge' && isset($existingMap[$pid])) {
+                    $old = $existingMap[$pid];
+                    if ($old->is_found && !$isFound) {
+                        $isFound = true;
+                        $foundAt = $old->found_at ?? $now;
+                    }
+                    if ($note === null && $old->notes !== null && trim((string) $old->notes) !== '') {
+                        $note = $old->notes;
+                    }
+                }
+
+                if ($isFound) {
+                    $foundImported++;
+                }
+                if ($note !== null) {
+                    $notesImported++;
+                }
+
+                $rows[] = [
+                    'game_account_id'  => $account->id,
+                    'map_region_id'    => $region->id,
+                    'hoyolab_point_id' => $pid,
+                    'is_found'         => $isFound,
+                    'notes'            => $note,
+                    'found_at'         => $foundAt,
+                    'created_at'       => $now,
+                    'updated_at'       => $now,
+                ];
+            }
+
+            if (!empty($rows)) {
+                foreach (array_chunk($rows, 500) as $chunk) {
+                    UserMapMarker::upsert(
+                        $chunk,
+                        ['game_account_id', 'map_region_id', 'hoyolab_point_id'],
+                        ['is_found', 'notes', 'found_at', 'updated_at']
+                    );
+                }
+            }
+
+            $importedMaps++;
+            $importedRecords += count($rows);
+        }
+
+        if ($importedMaps === 0) {
+            return response()->json([
+                'ok'      => false,
+                'message' => 'Tidak ada peta yang cocok di database lokal. Pastikan peta terkait sudah di-Sync terlebih dahulu.',
+            ], 422);
+        }
+
+        $skipNotice = !empty($skippedMaps)
+            ? ' (Dilewati karena belum di-Sync: ' . implode(', ', $skippedMaps) . ')'
+            : '';
+
+        return response()->json([
+            'ok'               => true,
+            'mode'             => $mode,
+            'imported_maps'    => $importedMaps,
+            'imported_records' => $importedRecords,
+            'found_count'      => $foundImported,
+            'notes_count'      => $notesImported,
+            'skipped_maps'     => $skippedMaps,
+            'message'          => "Berhasil mengimpor {$importedRecords} titik ({$foundImported} selesai, {$notesImported} catatan) pada {$importedMaps} peta{$skipNotice}.",
         ]);
     }
 

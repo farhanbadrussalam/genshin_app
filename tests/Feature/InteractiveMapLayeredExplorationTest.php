@@ -7,6 +7,7 @@ use App\Models\MapCategory;
 use App\Models\MapMarker;
 use App\Models\MapRegion;
 use App\Models\User;
+use App\Models\UserMapMarker;
 use App\Models\UserMapPreference;
 use App\Services\InteractiveMapSyncService;
 use Illuminate\Foundation\Testing\RefreshDatabase;
@@ -304,6 +305,10 @@ class InteractiveMapLayeredExplorationTest extends TestCase
         $response->assertSee('sidebarSection2');
         $response->assertSee('btnToggleCollapseAllGroups');
         $response->assertSee('Collapse All');
+        $response->assertSee('toggleClustering');
+        $response->assertSee('btnExportProgress');
+        $response->assertSee('btnImportProgress');
+        $response->assertSee('leaflet.markercluster');
         $response->assertSee('Abdju Road');
     }
 
@@ -399,6 +404,7 @@ class InteractiveMapLayeredExplorationTest extends TestCase
             'show_anchors'      => true,
             'altitude_filter'   => 'underground',
             'show_layer_badges' => false,
+            'enable_clustering' => false,
         ]);
 
         $res->assertOk()->assertJsonPath('ok', true);
@@ -410,6 +416,7 @@ class InteractiveMapLayeredExplorationTest extends TestCase
         $this->assertNotNull($pref);
         $this->assertSame('underground', $pref->altitude_filter);
         $this->assertFalse($pref->show_layer_badges);
+        $this->assertFalse($pref->enable_clustering);
     }
 
     public function test_sync_map_persists_point_groups_and_marker_layer_columns(): void
@@ -522,11 +529,12 @@ class InteractiveMapLayeredExplorationTest extends TestCase
             $table->dropColumn('point_groups_json');
         });
         \Illuminate\Support\Facades\Schema::table('user_map_preferences', function (\Illuminate\Database\Schema\Blueprint $table) {
-            $table->dropColumn(['altitude_filter', 'show_layer_badges']);
+            $table->dropColumn(['altitude_filter', 'show_layer_badges', 'enable_clustering']);
         });
 
         $this->assertFalse(\Illuminate\Support\Facades\Schema::hasColumn('map_regions', 'point_groups_json'));
         $this->assertFalse(\Illuminate\Support\Facades\Schema::hasColumn('user_map_preferences', 'altitude_filter'));
+        $this->assertFalse(\Illuminate\Support\Facades\Schema::hasColumn('user_map_preferences', 'enable_clustering'));
 
         app(InteractiveMapSyncService::class)->ensureLayeredExplorationSchema(true);
 
@@ -536,5 +544,288 @@ class InteractiveMapLayeredExplorationTest extends TestCase
         $this->assertTrue(\Illuminate\Support\Facades\Schema::hasColumn('map_markers', 'floor_id'));
         $this->assertTrue(\Illuminate\Support\Facades\Schema::hasColumn('user_map_preferences', 'altitude_filter'));
         $this->assertTrue(\Illuminate\Support\Facades\Schema::hasColumn('user_map_preferences', 'show_layer_badges'));
+        $this->assertTrue(\Illuminate\Support\Facades\Schema::hasColumn('user_map_preferences', 'enable_clustering'));
+    }
+
+    public function test_save_note_creates_updates_and_clears_notes_without_altering_found_state(): void
+    {
+        [, $account] = $this->createAuthenticatedUserWithAccount();
+        [$region] = $this->seedLayeredRegion();
+
+        // 1. Tambah catatan pada marker yang belum diambil (is_found tetap false)
+        $res1 = $this->postJson(route('interactive-map.save-note'), [
+            'game_account_id'  => $account->id,
+            'map_region_id'    => $region->id,
+            'hoyolab_point_id' => 37050,
+            'notes'            => 'Butuh quest Golden Slumber dulu',
+        ]);
+
+        $res1->assertOk()
+            ->assertJsonPath('ok', true)
+            ->assertJsonPath('is_found', false)
+            ->assertJsonPath('notes', 'Butuh quest Golden Slumber dulu');
+
+        $this->assertDatabaseHas('user_map_markers', [
+            'game_account_id'  => $account->id,
+            'map_region_id'    => $region->id,
+            'hoyolab_point_id' => 37050,
+            'is_found'         => false,
+            'notes'            => 'Butuh quest Golden Slumber dulu',
+        ]);
+
+        // Pastikan endpoint markers juga mengembalikan notes marker tsb
+        $markersRes = $this->getJson(route('interactive-map.markers', [
+            'map_region_id' => $region->id,
+            'label_ids'     => '17',
+            'account_id'    => $account->id,
+        ]));
+        $markersRes->assertOk()->assertJsonFragment([
+            'point_id' => 37050,
+            'found'    => false,
+            'notes'    => 'Butuh quest Golden Slumber dulu',
+        ]);
+
+        // 2. Hapus catatan pada marker yang belum diambil -> baris kosong ikut dibersihkan
+        $res2 = $this->postJson(route('interactive-map.save-note'), [
+            'game_account_id'  => $account->id,
+            'map_region_id'    => $region->id,
+            'hoyolab_point_id' => 37050,
+            'notes'            => '   ',
+        ]);
+        $res2->assertOk()
+            ->assertJsonPath('notes', null)
+            ->assertJsonPath('is_found', false);
+
+        $this->assertDatabaseMissing('user_map_markers', [
+            'game_account_id'  => $account->id,
+            'map_region_id'    => $region->id,
+            'hoyolab_point_id' => 37050,
+        ]);
+
+        // 3. Marker sudah diambil -> tambah & hapus catatan tidak mengubah is_found
+        UserMapMarker::create([
+            'game_account_id'  => $account->id,
+            'map_region_id'    => $region->id,
+            'hoyolab_point_id' => 37050,
+            'is_found'         => true,
+            'found_at'         => now(),
+        ]);
+
+        $res3 = $this->postJson(route('interactive-map.save-note'), [
+            'game_account_id'  => $account->id,
+            'map_region_id'    => $region->id,
+            'hoyolab_point_id' => 37050,
+            'notes'            => 'Sudah diambil bareng co-op',
+        ]);
+        $res3->assertOk()
+            ->assertJsonPath('is_found', true)
+            ->assertJsonPath('notes', 'Sudah diambil bareng co-op');
+
+        $res4 = $this->postJson(route('interactive-map.save-note'), [
+            'game_account_id'  => $account->id,
+            'map_region_id'    => $region->id,
+            'hoyolab_point_id' => 37050,
+            'notes'            => '',
+        ]);
+        $res4->assertOk()
+            ->assertJsonPath('is_found', true)
+            ->assertJsonPath('notes', null);
+
+        $this->assertDatabaseHas('user_map_markers', [
+            'game_account_id'  => $account->id,
+            'map_region_id'    => $region->id,
+            'hoyolab_point_id' => 37050,
+            'is_found'         => true,
+            'notes'            => null,
+        ]);
+    }
+
+    public function test_export_progress_returns_portable_json_for_all_and_current_map(): void
+    {
+        [, $account] = $this->createAuthenticatedUserWithAccount();
+        [$teyvat] = $this->seedLayeredRegion();
+
+        $enkanomiya = MapRegion::create([
+            'hoyolab_map_id' => 7,
+            'map_version'    => 'enka_v2',
+            'name'           => 'Enkanomiya',
+            'name_en'        => 'Enkanomiya',
+            'total_width'    => 4096,
+            'total_height'   => 4096,
+            'origin_x'       => 2048,
+            'origin_y'       => 2048,
+            'min_zoom'       => -2,
+            'max_zoom'       => 0,
+        ]);
+
+        // Teyvat: 1 found + note, 1 note-only (unfound)
+        UserMapMarker::create([
+            'game_account_id'  => $account->id,
+            'map_region_id'    => $teyvat->id,
+            'hoyolab_point_id' => 37050,
+            'is_found'         => true,
+            'notes'            => 'Di belakang batu',
+            'found_at'         => now(),
+        ]);
+        UserMapMarker::create([
+            'game_account_id'  => $account->id,
+            'map_region_id'    => $teyvat->id,
+            'hoyolab_point_id' => 39999,
+            'is_found'         => false,
+            'notes'            => 'Belum ambil, butuh kunci',
+        ]);
+        // Enkanomiya: 1 found
+        UserMapMarker::create([
+            'game_account_id'  => $account->id,
+            'map_region_id'    => $enkanomiya->id,
+            'hoyolab_point_id' => 70001,
+            'is_found'         => true,
+            'found_at'         => now(),
+        ]);
+
+        // 1. Export semua peta
+        $allRes = $this->get(route('interactive-map.export-progress', [
+            'game_account_id' => $account->id,
+            'scope'           => 'all',
+        ]));
+
+        $allRes->assertOk();
+        $this->assertStringContainsString('attachment; filename="akasha-map-backup-800123456-', (string) $allRes->headers->get('Content-Disposition'));
+        $allData = json_decode($allRes->getContent(), true);
+        $this->assertSame(1, $allData['format_version']);
+        $this->assertSame('all', $allData['scope']);
+        $this->assertSame(2, $allData['summary']['maps_count']);
+        $this->assertSame(3, $allData['summary']['total_records']);
+        $this->assertSame(2, $allData['summary']['found_count']);
+        $this->assertSame(2, $allData['summary']['notes_count']);
+
+        // 2. Export peta aktif saja (Teyvat)
+        $curRes = $this->get(route('interactive-map.export-progress', [
+            'game_account_id' => $account->id,
+            'map_region_id'   => $teyvat->id,
+            'scope'           => 'current',
+        ]));
+
+        $curRes->assertOk();
+        $curData = json_decode($curRes->getContent(), true);
+        $this->assertSame('current', $curData['scope']);
+        $this->assertSame(1, $curData['summary']['maps_count']);
+        $this->assertSame(2, $curData['summary']['total_records']);
+        $this->assertSame(1, $curData['summary']['found_count']);
+        $this->assertSame(2, $curData['summary']['notes_count']);
+        $this->assertSame(2, $curData['maps'][0]['hoyolab_map_id']);
+    }
+
+    public function test_import_progress_supports_merge_replace_flat_ids_and_validation(): void
+    {
+        [, $account] = $this->createAuthenticatedUserWithAccount();
+        [$teyvat] = $this->seedLayeredRegion();
+
+        // Data eksisting: point 37050 sudah found dengan catatan lama
+        UserMapMarker::create([
+            'game_account_id'  => $account->id,
+            'map_region_id'    => $teyvat->id,
+            'hoyolab_point_id' => 37050,
+            'is_found'         => true,
+            'notes'            => 'Catatan lama penting',
+            'found_at'         => now(),
+        ]);
+
+        // 1. Mode MERGE: point 37050 datang tanpa found & tanpa note -> harus jaga found=true & catatan lama; tambah point 39999
+        $mergeRes = $this->postJson(route('interactive-map.import-progress'), [
+            'game_account_id' => $account->id,
+            'mode'            => 'merge',
+            'backup'          => [
+                'format_version' => 1,
+                'maps'           => [
+                    [
+                        'hoyolab_map_id' => 2,
+                        'markers'        => [
+                            ['point_id' => 37050, 'is_found' => false, 'notes' => ''],
+                            ['point_id' => 39999, 'is_found' => true, 'notes' => 'Dari backup'],
+                        ],
+                    ],
+                ],
+            ],
+        ]);
+
+        $mergeRes->assertOk()
+            ->assertJsonPath('ok', true)
+            ->assertJsonPath('imported_maps', 1)
+            ->assertJsonPath('imported_records', 1);
+
+        $this->assertDatabaseHas('user_map_markers', [
+            'game_account_id'  => $account->id,
+            'map_region_id'    => $teyvat->id,
+            'hoyolab_point_id' => 37050,
+            'is_found'         => true,
+            'notes'            => 'Catatan lama penting',
+        ]);
+        $this->assertDatabaseHas('user_map_markers', [
+            'game_account_id'  => $account->id,
+            'map_region_id'    => $teyvat->id,
+            'hoyolab_point_id' => 39999,
+            'is_found'         => true,
+            'notes'            => 'Dari backup',
+        ]);
+
+        // 2. Mode MERGE saat backup membawa catatan baru untuk point 37050 yang sudah found (is_found=false di backup) -> tetap found=true & note diperbarui
+        $mergeNoteRes = $this->postJson(route('interactive-map.import-progress'), [
+            'game_account_id' => $account->id,
+            'mode'            => 'merge',
+            'backup'          => [
+                'maps' => [
+                    [
+                        'hoyolab_map_id' => 2,
+                        'markers'        => [
+                            ['point_id' => 37050, 'is_found' => false, 'notes' => 'Catatan diperbarui'],
+                        ],
+                    ],
+                ],
+            ],
+        ]);
+        $mergeNoteRes->assertOk();
+        $this->assertDatabaseHas('user_map_markers', [
+            'game_account_id'  => $account->id,
+            'map_region_id'    => $teyvat->id,
+            'hoyolab_point_id' => 37050,
+            'is_found'         => true,
+            'notes'            => 'Catatan diperbarui',
+        ]);
+
+        // 3. Mode REPLACE: ganti seluruh progres peta Teyvat hanya dengan point 36700 (format point_ids)
+        $replaceRes = $this->postJson(route('interactive-map.import-progress'), [
+            'game_account_id' => $account->id,
+            'mode'            => 'replace',
+            'fallback_map_id' => 2,
+            'backup'          => [
+                'point_ids' => [36700],
+            ],
+        ]);
+
+        $replaceRes->assertOk()
+            ->assertJsonPath('ok', true)
+            ->assertJsonPath('imported_records', 1)
+            ->assertJsonPath('found_count', 1);
+
+        $this->assertDatabaseMissing('user_map_markers', [
+            'game_account_id'  => $account->id,
+            'map_region_id'    => $teyvat->id,
+            'hoyolab_point_id' => 37050,
+        ]);
+        $this->assertDatabaseHas('user_map_markers', [
+            'game_account_id'  => $account->id,
+            'map_region_id'    => $teyvat->id,
+            'hoyolab_point_id' => 36700,
+            'is_found'         => true,
+        ]);
+
+        // 4. Format tidak valid -> 422
+        $badRes = $this->postJson(route('interactive-map.import-progress'), [
+            'game_account_id' => $account->id,
+            'mode'            => 'merge',
+            'backup'          => ['foo' => 'bar'],
+        ]);
+        $badRes->assertStatus(422)->assertJsonPath('ok', false);
     }
 }

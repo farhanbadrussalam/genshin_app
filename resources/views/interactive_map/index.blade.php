@@ -2,6 +2,8 @@
 
 @push('styles')
 <link rel="stylesheet" href="https://unpkg.com/leaflet@1.9.4/dist/leaflet.css" crossorigin="" />
+<link rel="stylesheet" href="https://unpkg.com/leaflet.markercluster@1.5.3/dist/MarkerCluster.css" crossorigin="" />
+<link rel="stylesheet" href="https://unpkg.com/leaflet.markercluster@1.5.3/dist/MarkerCluster.Default.css" crossorigin="" />
 <style>
     body {
         background-color: #0b0e17;
@@ -1107,6 +1109,101 @@
         color: #fff;
     }
 
+    /* ── Marker Clustering (Akasha Hub Dark-Gold Theme) ───────────────────── */
+    .imap-cluster-icon {
+        background: transparent !important;
+        border: 0 !important;
+    }
+
+    .imap-cluster-bubble {
+        display: flex;
+        align-items: center;
+        justify-content: center;
+        border-radius: 50%;
+        font-weight: 800;
+        color: #fff;
+        box-shadow: 0 3px 12px rgba(0, 0, 0, 0.72);
+        transition: transform 0.15s ease;
+    }
+
+    .imap-cluster-bubble:hover {
+        transform: scale(1.1);
+    }
+
+    .imap-cluster-sm {
+        width: 34px;
+        height: 34px;
+        font-size: 11px;
+        background: radial-gradient(circle at 35% 35%, #d97706, #78350f);
+        border: 2px solid #fbbf24;
+        box-shadow: 0 0 0 4px rgba(251, 191, 36, 0.22), 0 3px 10px rgba(0, 0, 0, 0.7);
+    }
+
+    .imap-cluster-md {
+        width: 40px;
+        height: 40px;
+        font-size: 12px;
+        background: radial-gradient(circle at 35% 35%, #0284c7, #1e3a8a);
+        border: 2px solid #38bdf8;
+        box-shadow: 0 0 0 5px rgba(56, 189, 248, 0.24), 0 4px 14px rgba(0, 0, 0, 0.75);
+    }
+
+    .imap-cluster-lg {
+        width: 46px;
+        height: 46px;
+        font-size: 12px;
+        background: radial-gradient(circle at 35% 35%, #7c3aed, #3b0764);
+        border: 2.5px solid #c4b5fd;
+        box-shadow: 0 0 0 6px rgba(167, 139, 250, 0.28), 0 4px 16px rgba(0, 0, 0, 0.8);
+    }
+
+    /* ── Marker Note Badge & Popup Note Box ───────────────────────────────── */
+    .imap-pin-note-tag {
+        position: absolute;
+        right: -5px;
+        top: -5px;
+        width: 15px;
+        height: 15px;
+        border-radius: 50%;
+        background: #f59e0b;
+        color: #111827;
+        font-size: 8px;
+        font-weight: 900;
+        display: flex;
+        align-items: center;
+        justify-content: center;
+        border: 1.5px solid #0f172a;
+        box-shadow: 0 1px 4px rgba(0, 0, 0, 0.75);
+    }
+
+    .imap-note-box {
+        background: rgba(245, 158, 11, 0.08);
+        border: 1px solid rgba(245, 158, 11, 0.28);
+        border-radius: 8px;
+        padding: 0.45rem 0.55rem;
+        margin-top: 0.45rem;
+    }
+
+    .imap-note-input {
+        width: 100%;
+        background: rgba(11, 15, 27, 0.92);
+        border: 1px solid rgba(255, 255, 255, 0.14);
+        border-radius: 6px;
+        color: #f8fafc;
+        font-size: 0.74rem;
+        line-height: 1.4;
+        padding: 0.34rem 0.48rem;
+        resize: vertical;
+        min-height: 44px;
+        max-height: 110px;
+    }
+
+    .imap-note-input:focus {
+        outline: none;
+        border-color: #f59e0b;
+        box-shadow: 0 0 0 2px rgba(245, 158, 11, 0.2);
+    }
+
     @media (max-width: 991.98px) {
         .imap-sidebar {
             position: absolute;
@@ -1260,6 +1357,24 @@
                             </div>
                         </div>
                     @endif
+
+                    {{-- Backup Progres (Export / Import JSON) --}}
+                    @if($activeAccount)
+                        <div class="mt-2 pt-2 border-top border-secondary border-opacity-25">
+                            <div class="d-flex align-items-center justify-content-between mb-1" style="font-size: 0.69rem;">
+                                <span class="text-secondary"><i class="bi bi-cloud-arrow-up-down me-1 text-info"></i>Backup Progres &amp; Catatan</span>
+                                <span class="text-secondary" style="font-size: 0.64rem;">JSON</span>
+                            </div>
+                            <div class="d-flex gap-1">
+                                <button type="button" id="btnExportProgress" class="btn btn-outline-info btn-sm flex-fill py-1" style="font-size: 0.72rem;" title="Unduh backup progres &amp; catatan marker dalam format JSON">
+                                    <i class="bi bi-download me-1"></i>Export
+                                </button>
+                                <button type="button" id="btnImportProgress" class="btn btn-outline-warning btn-sm flex-fill py-1" style="font-size: 0.72rem;" title="Impor file backup JSON (gabungkan atau timpa progres)">
+                                    <i class="bi bi-upload me-1"></i>Import
+                                </button>
+                            </div>
+                        </div>
+                    @endif
                 </div>
             </section>
 
@@ -1363,6 +1478,10 @@
                         <div class="form-check form-switch mb-0">
                             <input class="form-check-input" type="checkbox" id="toggleLayerBadges" checked>
                             <label class="form-check-label text-light" for="toggleLayerBadges">Ikon Area Berlapis</label>
+                        </div>
+                        <div class="form-check form-switch mb-0">
+                            <input class="form-check-input" type="checkbox" id="toggleClustering" checked>
+                            <label class="form-check-label text-light" for="toggleClustering">Clustering Marker</label>
                         </div>
                     </div>
 
@@ -1666,9 +1785,11 @@
         'show_anchors'      => (bool) $savedPreference->show_anchors,
         'altitude_filter'   => $savedPreference->altitude_filter ?? 'all',
         'show_layer_badges' => $savedPreference->show_layer_badges !== null ? (bool) $savedPreference->show_layer_badges : true,
+        'enable_clustering' => $savedPreference->enable_clustering !== null ? (bool) $savedPreference->enable_clustering : true,
     ] : null;
 @endphp
 <script src="https://unpkg.com/leaflet@1.9.4/dist/leaflet.js" crossorigin=""></script>
+<script src="https://unpkg.com/leaflet.markercluster@1.5.3/dist/leaflet.markercluster.js" crossorigin=""></script>
 <script>
 (function () {
     'use strict';
@@ -1690,9 +1811,12 @@
             accessGuide: @json(route('interactive-map.access-guide')),
             pointDetailBase: @json(url('interactive-map/point')),
             toggleFound: @json(route('interactive-map.toggle-found')),
+            saveNote: @json(route('interactive-map.save-note')),
             bulkFound: @json(route('interactive-map.bulk-found')),
             bulkPoints: @json(route('interactive-map.bulk-points')),
             savePreferences: @json(route('interactive-map.save-preferences')),
+            exportProgress: @json(route('interactive-map.export-progress')),
+            importProgress: @json(route('interactive-map.import-progress')),
             sync: @json(route('interactive-map.sync')),
         }
     };
@@ -1726,7 +1850,7 @@
     let activeLabels = new Set();
     let labelMeta = {}; // label_id -> { title, icon, total, found, isExploration }
     let loadedMarkers = [];
-    let renderedMarkerMap = new Map(); // point_id -> { marker, found, selected, layerState }
+    let renderedMarkerMap = new Map(); // point_id -> { marker, found, selected, layerState, hasNote }
     let multiSelectMode = false;
     let multiSelectedPoints = new Set();
     let currentTabMode = CONFIG.savedPreference?.tab_mode || 'exploration';
@@ -1734,8 +1858,14 @@
     let showAnchors = CONFIG.savedPreference ? Boolean(CONFIG.savedPreference.show_anchors) : true;
     let altitudeFilter = CONFIG.savedPreference?.altitude_filter || 'all';
     let showLayerBadges = CONFIG.savedPreference ? Boolean(CONFIG.savedPreference.show_layer_badges) : true;
+    let enableClustering = CONFIG.savedPreference ? Boolean(CONFIG.savedPreference.enable_clustering) : true;
     let isV2TileMode = Boolean(CONFIG.activeRegion?.map_version);
     let saveTimer = null;
+
+    // Standalone Popup State (mencegah bug Leaflet bindPopup click-toggle saat close & buka lagi)
+    let activeMarkerPopup = null;
+    let activePopupPointId = null;
+    let popupRequestSeq = 0;
 
     // Layered Exploration & Entrance Guidance State
     let activeLayeredGroup = null;
@@ -1757,6 +1887,7 @@
     const toggleHideEl        = document.getElementById('toggleHideFound');
     const toggleAnchorsEl     = document.getElementById('toggleAnchors');
     const toggleLayerBadgesEl = document.getElementById('toggleLayerBadges');
+    const toggleClusteringEl  = document.getElementById('toggleClustering');
     const lightboxEl          = document.getElementById('imapLightbox');
     const lightboxImgEl       = document.getElementById('imapLightboxImg');
     const leafletMapEl        = document.getElementById('leaflet-map');
@@ -1854,6 +1985,7 @@
                     show_anchors: showAnchors,
                     altitude_filter: altitudeFilter,
                     show_layer_badges: showLayerBadges,
+                    enable_clustering: enableClustering,
                 }),
             });
 
@@ -2612,6 +2744,12 @@
         scheduleSavePreferences(false);
     });
 
+    toggleClusteringEl?.addEventListener('change', (e) => {
+        enableClustering = e.target.checked;
+        rebuildMarkerLayer();
+        scheduleSavePreferences(false);
+    });
+
     document.getElementById('btnSelectAllFilters')?.addEventListener('click', () => {
         const visibleItems = Array.from(document.querySelectorAll('.imap-cat-item'))
             .filter((el) => el.style.display !== 'none' && el.closest('.imap-cat-group')?.style.display !== 'none');
@@ -2635,6 +2773,7 @@
         updateGroupSelectStates();
         scheduleSavePreferences(false);
         loadedMarkers = [];
+        closeActiveMarkerPopup();
         if (markerLayer) markerLayer.clearLayers();
         renderedMarkerMap.clear();
         setStatus('Pilih kategori di kiri untuk menampilkan marker');
@@ -2651,6 +2790,7 @@
         if (toggleHideEl) toggleHideEl.checked = hideFound;
         if (toggleAnchorsEl) toggleAnchorsEl.checked = showAnchors;
         if (toggleLayerBadgesEl) toggleLayerBadgesEl.checked = showLayerBadges;
+        if (toggleClusteringEl) toggleClusteringEl.checked = enableClustering;
 
         // Prioritaskan filter tersimpan dari Database, fallback ke localStorage
         let savedIds = [];
@@ -2678,6 +2818,59 @@
         });
         if (activeCountEl) activeCountEl.textContent = String(activeLabels.size);
         syncSection2SummaryBadge();
+    }
+
+    // ── Helper Layer Container Marker (Clustering vs LayerGroup biasa) ─────
+    function createMarkerContainerLayer() {
+        if (enableClustering && typeof L.markerClusterGroup === 'function') {
+            return L.markerClusterGroup({
+                maxClusterRadius: 48,
+                disableClusteringAtZoom: isV2TileMode ? 0 : 5,
+                spiderfyOnMaxZoom: true,
+                showCoverageOnHover: false,
+                zoomToBoundsOnClick: true,
+                chunkedLoading: true,
+                chunkInterval: 100,
+                chunkDelay: 16,
+                iconCreateFunction: function (cluster) {
+                    const count = cluster.getChildCount();
+                    const tier = count >= 100 ? 'imap-cluster-lg' : (count >= 20 ? 'imap-cluster-md' : 'imap-cluster-sm');
+                    const sz = count >= 100 ? 46 : (count >= 20 ? 40 : 34);
+                    const display = count >= 1000 ? `${(count / 1000).toFixed(1)}k` : String(count);
+                    return L.divIcon({
+                        className: 'imap-cluster-icon',
+                        html: `<div class="imap-cluster-bubble ${tier}" title="${count} marker di area ini (klik untuk zoom)">${display}</div>`,
+                        iconSize: L.point(sz, sz),
+                    });
+                },
+            });
+        }
+        return L.layerGroup();
+    }
+
+    function rebuildMarkerLayer() {
+        if (!map) return;
+        closeActiveMarkerPopup();
+        if (markerLayer) {
+            markerLayer.clearLayers();
+            map.removeLayer(markerLayer);
+        }
+        renderedMarkerMap.clear();
+        markerLayer = createMarkerContainerLayer().addTo(map);
+        renderVisibleMarkers();
+    }
+
+    function isPointPopupOpen(pointId) {
+        return Boolean(activeMarkerPopup && map && map.hasLayer(activeMarkerPopup) && Number(activePopupPointId) === Number(pointId));
+    }
+
+    function closeActiveMarkerPopup() {
+        const popupToClose = activeMarkerPopup;
+        activeMarkerPopup = null;
+        activePopupPointId = null;
+        if (popupToClose && map && map.hasLayer(popupToClose)) {
+            map.closePopup(popupToClose);
+        }
     }
 
     // ── Inisialisasi Leaflet Map (WebP Tile Pyramid v2 + Fallback Slices) ──
@@ -2811,13 +3004,22 @@
         overlayLayer = L.layerGroup().addTo(map);
         anchorLayer = L.layerGroup().addTo(map);
         layerZoneLayer = L.layerGroup().addTo(map);
-        markerLayer = L.layerGroup().addTo(map);
+        markerLayer = createMarkerContainerLayer().addTo(map);
         entranceGuideLayer = L.layerGroup().addTo(map);
+
+        map.on('popupclose', (e) => {
+            if (e.popup === activeMarkerPopup) {
+                activeMarkerPopup = null;
+                activePopupPointId = null;
+            }
+        });
 
         map.on('moveend zoomend', () => {
             renderAnchors();
             renderLayerZones();
-            renderVisibleMarkers();
+            if (!enableClustering) {
+                renderVisibleMarkers();
+            }
         });
 
         renderAnchors();
@@ -2927,6 +3129,7 @@
         const isFound = Boolean(m?.found);
         const iconSign = Number(m?.icon_sign || 0);
         const badgeMeta = getLayerBadgeMeta(iconSign, Boolean(m?.group_id));
+        const hasNote = Boolean(m?.notes && String(m.notes).trim() !== '');
         const iconHtml = meta?.icon
             ? `<img src="${escapeHtml(meta.icon)}" alt="" loading="lazy">`
             : `<i class="bi bi-geo-alt-fill text-warning"></i>`;
@@ -2935,13 +3138,17 @@
             ? `<span class="imap-pin-layer-tag ${badgeMeta.cls}" title="${badgeMeta.label}"><i class="bi ${badgeMeta.icon}"></i></span>`
             : '';
 
+        const noteTagHtml = hasNote
+            ? `<span class="imap-pin-note-tag" title="Catatan: ${escapeHtml(String(m.notes).slice(0, 120))}"><i class="bi bi-sticky-fill"></i></span>`
+            : '';
+
         const stateCls = layerState === 'active'
             ? 'is-active-floor'
             : (layerState === 'other' ? 'is-other-floor' : '');
 
         return L.divIcon({
             className: '',
-            html: `<div class="imap-pin ${isFound ? 'is-found' : ''} ${isSelected ? 'is-multi-selected' : ''} ${stateCls}">${iconHtml}${layerTagHtml}</div>`,
+            html: `<div class="imap-pin ${isFound ? 'is-found' : ''} ${isSelected ? 'is-multi-selected' : ''} ${stateCls}">${iconHtml}${layerTagHtml}${noteTagHtml}</div>`,
             iconSize: [30, 30],
             iconAnchor: [15, 15],
             popupAnchor: [0, -16],
@@ -2970,7 +3177,7 @@
         if (!multiSelectMode) {
             multiSelectedPoints.clear();
         } else if (map) {
-            map.closePopup();
+            closeActiveMarkerPopup();
         }
         updateMultiSelectUI();
         renderVisibleMarkers();
@@ -3069,7 +3276,7 @@
     btnMultiDoneEl?.addEventListener('click', () => applyMultiSelectAction(true));
     btnMultiUndoneEl?.addEventListener('click', () => applyMultiSelectAction(false));
 
-    // Incremental / Diff-Based Marker Renderer agar menggeser & zoom peta TIDAK menutup popup
+    // Incremental / Diff-Based Marker Renderer (mendukung MarkerClusterGroup & non-clustering)
     function renderVisibleMarkers() {
         if (!map || !markerLayer) return;
 
@@ -3080,9 +3287,12 @@
             return;
         }
 
+        const isClusterLayer = typeof markerLayer.addLayers === 'function';
         const bounds = map.getBounds().pad(0.25);
-        const useCulling = loadedMarkers.length > 350;
+        const useCulling = !isClusterLayer && loadedMarkers.length > 350;
         const desiredIds = new Set();
+        const toAddBatch = [];
+        const toRemoveBatch = [];
         let visibleCount = 0;
         let foundCount = 0;
         let matchingAltitudeCount = 0;
@@ -3092,7 +3302,7 @@
             if (m.found) foundCount++;
 
             const existing = renderedMarkerMap.get(m.point_id);
-            const hasOpenPopup = existing && existing.marker.isPopupOpen();
+            const hasOpenPopup = isPointPopupOpen(m.point_id);
 
             // Filter ketinggian / lapisan (Semua / Permukaan / Berlapis)
             const isUndergroundLike = Number(m.icon_sign || 0) > 0 || Boolean(m.group_id);
@@ -3110,16 +3320,18 @@
 
             const isSelected = multiSelectMode && multiSelectedPoints.has(m.point_id);
             const layerState = computeMarkerLayerState(m);
+            const hasNote = Boolean(m.notes && String(m.notes).trim() !== '');
             const zOffset = layerState === 'active' ? 400 : (layerState === 'other' ? -100 : 0);
             const meta = labelMeta[m.label_id] || { title: 'Marker', icon: '' };
 
             if (existing) {
-                if (existing.found !== m.found || existing.selected !== isSelected || existing.layerState !== layerState) {
+                if (existing.found !== m.found || existing.selected !== isSelected || existing.layerState !== layerState || existing.hasNote !== hasNote) {
                     existing.marker.setIcon(createPinIcon(meta, m, isSelected, layerState));
                     existing.marker.setZIndexOffset(zOffset);
                     existing.found = m.found;
                     existing.selected = isSelected;
                     existing.layerState = layerState;
+                    existing.hasNote = hasNote;
                 }
             } else {
                 const leafletMarker = L.marker(latlng, {
@@ -3127,7 +3339,10 @@
                     zIndexOffset: zOffset,
                 });
 
-                leafletMarker.on('click', () => {
+                leafletMarker.on('click', (ev) => {
+                    if (ev?.originalEvent) {
+                        L.DomEvent.stopPropagation(ev.originalEvent);
+                    }
                     if (multiSelectMode) {
                         if (multiSelectedPoints.has(m.point_id)) {
                             multiSelectedPoints.delete(m.point_id);
@@ -3148,21 +3363,40 @@
                     openMarkerPopup(leafletMarker, m, meta);
                 });
 
-                leafletMarker.addTo(markerLayer);
+                if (isClusterLayer) {
+                    toAddBatch.push(leafletMarker);
+                } else {
+                    leafletMarker.addTo(markerLayer);
+                }
+
                 renderedMarkerMap.set(m.point_id, {
                     marker: leafletMarker,
                     found: m.found,
                     selected: isSelected,
                     layerState: layerState,
+                    hasNote: hasNote,
                 });
             }
         }
 
         // Hapus hanya marker yang keluar dari viewport / kategori yang dimatikan (kecuali yang popup-nya terbuka)
         for (const [pid, entry] of renderedMarkerMap.entries()) {
-            if (!desiredIds.has(pid) && !entry.marker.isPopupOpen()) {
-                markerLayer.removeLayer(entry.marker);
+            if (!desiredIds.has(pid) && !isPointPopupOpen(pid)) {
+                if (isClusterLayer) {
+                    toRemoveBatch.push(entry.marker);
+                } else {
+                    markerLayer.removeLayer(entry.marker);
+                }
                 renderedMarkerMap.delete(pid);
+            }
+        }
+
+        if (isClusterLayer) {
+            if (toRemoveBatch.length > 0 && typeof markerLayer.removeLayers === 'function') {
+                markerLayer.removeLayers(toRemoveBatch);
+            }
+            if (toAddBatch.length > 0) {
+                markerLayer.addLayers(toAddBatch);
             }
         }
 
@@ -3172,10 +3406,11 @@
             ? `[Lapisan: ${activeLayeredGroup.floors?.[activeFloorIndex]?.short_name || 'B1'}] `
             : (altitudeFilter === 'underground' ? '[Berlapis] ' : (altitudeFilter === 'surface' ? '[Permukaan] ' : ''));
         const totalDisplay = altitudeFilter === 'all' ? loadedMarkers.length : matchingAltitudeCount;
-        setStatus(`${areaPrefix}${layerPrefix}Tampil ${visibleCount.toLocaleString('id-ID')} • Total ${totalDisplay.toLocaleString('id-ID')} (${remaining.toLocaleString('id-ID')} tersisa)`);
+        const clusterTag = isClusterLayer ? ' • Cluster' : '';
+        setStatus(`${areaPrefix}${layerPrefix}Tampil ${visibleCount.toLocaleString('id-ID')} • Total ${totalDisplay.toLocaleString('id-ID')} (${remaining.toLocaleString('id-ID')} tersisa)${clusterTag}`);
     }
 
-    // ── Popup Detail Marker (Gambar Panduan Puzzle/Chest + Lapisan + Akses Masuk) ──
+    // ── Popup Detail Marker (Gambar Panduan + Lapisan + Akses Masuk + Catatan Pribadi) ──
     function resolveMarkerLayerInfo(m, detail = null) {
         const groupId = Number(detail?.group_id || m.group_id || 0) || null;
         const floorId = Number(detail?.floor_id || m.floor_id || 0) || null;
@@ -3202,7 +3437,7 @@
         return { groupId, floorId, iconSign, groupTitle, floorName, hasOverlay, entranceCount };
     }
 
-    function buildPopupShell(m, meta, detail = null, isLoading = true) {
+    function buildPopupShell(m, meta, detail = null, isLoading = true, draftNote = undefined) {
         const foundBadge = m.found
             ? `<span class="badge bg-success-subtle text-success border border-success-subtle" style="font-size:0.68rem;">Sudah Diambil</span>`
             : `<span class="badge bg-warning-subtle text-warning border border-warning-subtle" style="font-size:0.68rem;">Belum Diambil</span>`;
@@ -3280,6 +3515,31 @@
             bodyHtml = imgBlock + contentBlock + videoBlock;
         }
 
+        const currentNoteText = draftNote !== undefined
+            ? String(draftNote)
+            : String(m.notes || detail?.notes || '');
+        const hasSavedNote = Boolean(m.notes && String(m.notes).trim() !== '');
+
+        const noteBlock = CONFIG.activeAccountId
+            ? `<div class="imap-note-box">
+                   <div class="d-flex align-items-center justify-content-between mb-1" style="font-size:0.7rem;">
+                       <span class="text-warning fw-semibold"><i class="bi bi-sticky-fill me-1"></i>Catatan Pribadi</span>
+                       <span class="text-success" id="noteStatus-${m.point_id}" style="font-size:0.66rem;"></span>
+                   </div>
+                   <textarea id="noteInput-${m.point_id}"
+                             class="imap-note-input"
+                             rows="2"
+                             maxlength="500"
+                             placeholder="Tulis catatan (mis. butuh quest, bawa Pyro, dll.)...">${escapeHtml(currentNoteText)}</textarea>
+                   <div class="d-flex align-items-center justify-content-end gap-1 mt-1">
+                       ${hasSavedNote ? `<button type="button" class="btn btn-outline-secondary btn-sm py-0 px-2" style="font-size:0.68rem;" data-clear-note-btn="${m.point_id}">Hapus</button>` : ''}
+                       <button type="button" class="btn btn-warning btn-sm fw-semibold py-0 px-2" style="font-size:0.68rem;" data-save-note-btn="${m.point_id}">
+                           <i class="bi bi-floppy me-1"></i>Simpan Catatan
+                       </button>
+                   </div>
+               </div>`
+            : '';
+
         const actionBtn = CONFIG.activeAccountId
             ? `<button type="button"
                        class="btn btn-sm w-100 fw-semibold ${m.found ? 'btn-outline-danger' : 'btn-success'}"
@@ -3292,7 +3552,7 @@
                </a>`;
 
         return `
-            <div class="imap-popup-box">
+            <div class="imap-popup-box" data-popup-point="${m.point_id}">
                 <div class="d-flex align-items-center justify-content-between gap-2 pb-2 mb-2 border-bottom border-secondary border-opacity-25">
                     <div class="d-flex align-items-center gap-2 text-truncate">
                         ${meta?.icon ? `<img src="${escapeHtml(meta.icon)}" style="width:24px;height:24px;object-fit:contain;" alt="">` : ''}
@@ -3305,6 +3565,7 @@
                 </div>
                 ${layerBannerHtml}
                 ${bodyHtml}
+                ${noteBlock}
                 <div class="mt-2 pt-2 border-top border-secondary border-opacity-25">
                     ${actionBtn}
                 </div>
@@ -3313,11 +3574,26 @@
     }
 
     async function openMarkerPopup(leafletMarker, m, meta) {
-        leafletMarker.bindPopup(buildPopupShell(m, meta, null, true), {
-            maxWidth: 325,
+        if (!map) return;
+
+        const reqSeq = ++popupRequestSeq;
+        closeActiveMarkerPopup();
+
+        const popup = L.popup({
+            maxWidth: 330,
             closeOnClick: false,
             autoClose: true,
-        }).openPopup();
+            offset: [0, -16],
+        });
+
+        activeMarkerPopup = popup;
+        activePopupPointId = m.point_id;
+
+        popup
+            .setLatLng(leafletMarker.getLatLng())
+            .setContent(buildPopupShell(m, meta, null, true))
+            .openOn(map);
+
         attachPopupToggleHandler(leafletMarker, m, meta, null);
 
         try {
@@ -3330,23 +3606,44 @@
             const res = await fetch(url.toString(), { headers: { 'Accept': 'application/json' } });
             const detail = res.ok ? await res.json() : null;
 
+            // Abaikan respons jika user sudah menutup popup atau membuka marker lain
+            if (reqSeq !== popupRequestSeq || !isPointPopupOpen(m.point_id)) {
+                return;
+            }
+
+            // Pertahankan draft catatan jika user sudah mulai mengetik saat detail masih dimuat
+            const existingInput = document.getElementById(`noteInput-${m.point_id}`);
+            const currentDraft = existingInput && document.activeElement === existingInput
+                ? existingInput.value
+                : undefined;
+
             if (detail) {
                 if (typeof detail.is_found === 'boolean') m.found = detail.is_found;
+                if (detail.notes !== undefined) m.notes = detail.notes;
                 if (detail.group_id && !m.group_id) m.group_id = detail.group_id;
                 if (detail.floor_id && !m.floor_id) m.floor_id = detail.floor_id;
                 if (typeof detail.icon_sign === 'number') m.icon_sign = detail.icon_sign;
             }
 
-            leafletMarker.setPopupContent(buildPopupShell(m, meta, detail, false));
+            activeMarkerPopup.setContent(buildPopupShell(m, meta, detail, false, currentDraft));
             attachPopupToggleHandler(leafletMarker, m, meta, detail);
         } catch (_) {
-            leafletMarker.setPopupContent(buildPopupShell(m, meta, null, false));
+            if (reqSeq !== popupRequestSeq || !isPointPopupOpen(m.point_id)) {
+                return;
+            }
+            activeMarkerPopup.setContent(buildPopupShell(m, meta, null, false));
             attachPopupToggleHandler(leafletMarker, m, meta, null);
         }
     }
 
     function attachPopupToggleHandler(leafletMarker, m, meta, detail) {
         setTimeout(() => {
+            const boxEl = document.querySelector(`.imap-popup-box[data-popup-point="${m.point_id}"]`);
+            if (boxEl && typeof L !== 'undefined' && L.DomEvent) {
+                L.DomEvent.disableClickPropagation(boxEl);
+                L.DomEvent.disableScrollPropagation(boxEl);
+            }
+
             const layerInfo = resolveMarkerLayerInfo(m, detail);
 
             const openLayerBtn = document.querySelector(`[data-open-layer-btn="${m.point_id}"]`);
@@ -3373,14 +3670,20 @@
                 };
             }
 
-            const btn = document.querySelector(`[data-toggle-found-btn="${m.point_id}"]`);
-            if (!btn) return;
-            btn.onclick = async () => {
+            // Simpan / Hapus Catatan Pribadi
+            const saveNoteBtn = document.querySelector(`[data-save-note-btn="${m.point_id}"]`);
+            const clearNoteBtn = document.querySelector(`[data-clear-note-btn="${m.point_id}"]`);
+            const noteInput = document.getElementById(`noteInput-${m.point_id}`);
+            const noteStatusEl = document.getElementById(`noteStatus-${m.point_id}`);
+
+            const persistMarkerNote = async (noteText) => {
                 if (!CONFIG.activeAccountId || !CONFIG.activeRegion) return;
-                btn.disabled = true;
+                if (saveNoteBtn) saveNoteBtn.disabled = true;
+                if (clearNoteBtn) clearNoteBtn.disabled = true;
+                if (noteStatusEl) noteStatusEl.textContent = 'Menyimpan...';
 
                 try {
-                    const res = await fetch(CONFIG.routes.toggleFound, {
+                    const res = await fetch(CONFIG.routes.saveNote, {
                         method: 'POST',
                         headers: {
                             'Content-Type': 'application/json',
@@ -3391,30 +3694,105 @@
                             game_account_id: CONFIG.activeAccountId,
                             map_region_id: CONFIG.activeRegion.id,
                             hoyolab_point_id: m.point_id,
-                            area_id: CONFIG.selectedAreaId || null,
-                            is_found: !m.found,
+                            notes: noteText,
                         }),
+                    });
+                    const data = await res.json();
+                    if (!res.ok || !data.ok) throw new Error(data.message || 'Gagal menyimpan catatan');
+
+                    m.notes = data.notes || null;
+                    if (detail) detail.notes = m.notes;
+
+                    const curLayerState = computeMarkerLayerState(m);
+                    leafletMarker.setIcon(createPinIcon(meta, m, false, curLayerState));
+                    const entry = renderedMarkerMap.get(m.point_id);
+                    if (entry) {
+                        entry.hasNote = Boolean(m.notes);
+                        entry.layerState = curLayerState;
+                    }
+
+                    if (isPointPopupOpen(m.point_id)) {
+                        activeMarkerPopup.setContent(buildPopupShell(m, meta, detail, false));
+                        attachPopupToggleHandler(leafletMarker, m, meta, detail);
+                        setTimeout(() => {
+                            const st = document.getElementById(`noteStatus-${m.point_id}`);
+                            if (st) st.textContent = m.notes ? 'Tersimpan ✓' : 'Catatan dihapus';
+                        }, 45);
+                    }
+                } catch (err) {
+                    if (saveNoteBtn) saveNoteBtn.disabled = false;
+                    if (clearNoteBtn) clearNoteBtn.disabled = false;
+                    if (noteStatusEl) noteStatusEl.textContent = '';
+                    Swal.fire({
+                        title: 'Gagal Menyimpan Catatan',
+                        text: err.message,
+                        icon: 'error',
+                        background: '#13192b',
+                        color: '#f1f5f9',
+                    });
+                }
+            };
+
+            if (saveNoteBtn && noteInput) {
+                saveNoteBtn.onclick = () => persistMarkerNote(noteInput.value);
+            }
+            if (clearNoteBtn) {
+                clearNoteBtn.onclick = () => persistMarkerNote('');
+            }
+
+            const btn = document.querySelector(`[data-toggle-found-btn="${m.point_id}"]`);
+            if (!btn) return;
+            btn.onclick = async () => {
+                if (!CONFIG.activeAccountId || !CONFIG.activeRegion) return;
+                btn.disabled = true;
+
+                try {
+                    const currentDraftNote = noteInput ? noteInput.value : undefined;
+                    const payloadBody = {
+                        game_account_id: CONFIG.activeAccountId,
+                        map_region_id: CONFIG.activeRegion.id,
+                        hoyolab_point_id: m.point_id,
+                        area_id: CONFIG.selectedAreaId || null,
+                        is_found: !m.found,
+                    };
+                    if (currentDraftNote !== undefined) {
+                        payloadBody.notes = currentDraftNote;
+                    }
+
+                    const res = await fetch(CONFIG.routes.toggleFound, {
+                        method: 'POST',
+                        headers: {
+                            'Content-Type': 'application/json',
+                            'Accept': 'application/json',
+                            'X-CSRF-TOKEN': CONFIG.csrfToken,
+                        },
+                        body: JSON.stringify(payloadBody),
                     });
                     const data = await res.json();
                     if (!res.ok || !data.ok) throw new Error(data.message || 'Gagal menyimpan status');
 
                     const wasFound = m.found;
                     m.found = Boolean(data.is_found);
+                    if (data.notes !== undefined) {
+                        m.notes = data.notes;
+                        if (detail) detail.notes = data.notes;
+                    }
 
                     const curLayerState = computeMarkerLayerState(m);
                     leafletMarker.setIcon(createPinIcon(meta, m, false, curLayerState));
                     const entry = renderedMarkerMap.get(m.point_id);
                     if (entry) {
                         entry.found = m.found;
+                        entry.hasNote = Boolean(m.notes);
                         entry.layerState = curLayerState;
                     }
                     updateSidebarCounter(m.label_id, data.label_found_count, wasFound, m.found);
 
                     if (hideFound && m.found) {
-                        leafletMarker.closePopup();
+                        closeActiveMarkerPopup();
                         renderVisibleMarkers();
-                    } else {
-                        leafletMarker.setPopupContent(buildPopupShell(m, meta, detail, false));
+                    } else if (isPointPopupOpen(m.point_id)) {
+                        activeMarkerPopup.setContent(buildPopupShell(m, meta, detail, false));
                         attachPopupToggleHandler(leafletMarker, m, meta, detail);
                     }
                 } catch (err) {
@@ -3430,6 +3808,195 @@
             };
         }, 30);
     }
+
+    // ── Export & Import Backup Progres (JSON) ──────────────────────────────
+    document.getElementById('btnExportProgress')?.addEventListener('click', async () => {
+        if (!CONFIG.activeAccountId) return;
+
+        let scope = 'all';
+        if (CONFIG.activeRegion) {
+            const choice = await Swal.fire({
+                title: 'Export Backup Progres',
+                html: `<div class="text-start small text-secondary">
+                           Pilih cakupan data progres &amp; catatan marker yang ingin diunduh sebagai file <code>.json</code>:
+                       </div>`,
+                icon: 'question',
+                showDenyButton: true,
+                showCancelButton: true,
+                confirmButtonText: 'Semua Peta (Disarankan)',
+                denyButtonText: `Hanya ${escapeHtml(CONFIG.activeRegion.name)}`,
+                cancelButtonText: 'Batal',
+                background: '#13192b',
+                color: '#f1f5f9',
+                confirmButtonColor: '#0284c7',
+                denyButtonColor: '#e5a029',
+            });
+            if (choice.isDismissed) return;
+            scope = choice.isDenied ? 'current' : 'all';
+        }
+
+        const url = new URL(CONFIG.routes.exportProgress, window.location.origin);
+        url.searchParams.set('game_account_id', CONFIG.activeAccountId);
+        url.searchParams.set('scope', scope);
+        if (scope === 'current' && CONFIG.activeRegion) {
+            url.searchParams.set('map_region_id', CONFIG.activeRegion.id);
+        }
+
+        window.location.href = url.toString();
+
+        Swal.fire({
+            toast: true,
+            position: 'top-end',
+            icon: 'success',
+            title: 'Mengunduh file backup JSON...',
+            showConfirmButton: false,
+            timer: 2200,
+            background: '#13192b',
+            color: '#f1f5f9',
+        });
+    });
+
+    document.getElementById('btnImportProgress')?.addEventListener('click', async () => {
+        if (!CONFIG.activeAccountId) return;
+
+        let parsedBackup = null;
+
+        const result = await Swal.fire({
+            title: 'Import Backup Progres',
+            html: `
+                <div class="text-start" style="font-size:0.8rem;">
+                    <label class="form-label text-secondary mb-1">Pilih File Backup (.json)</label>
+                    <input type="file" id="swalImportFile" accept=".json,application/json" class="form-control form-control-sm imap-select mb-2">
+                    <div id="swalImportPreview" class="p-2 rounded mb-2 text-secondary" style="background:rgba(255,255,255,0.04); border:1px solid rgba(255,255,255,0.1); font-size:0.74rem; display:none;"></div>
+                    <label class="form-label text-secondary mb-1">Mode Impor</label>
+                    <div class="d-flex flex-column gap-1">
+                        <label class="d-flex align-items-start gap-2 p-2 rounded" style="background:rgba(56,189,248,0.08); border:1px solid rgba(56,189,248,0.25); cursor:pointer;">
+                            <input type="radio" name="swalImportMode" value="merge" checked class="mt-1">
+                            <span>
+                                <strong class="text-info d-block">Gabungkan (Merge) — Aman</strong>
+                                <span class="text-secondary" style="font-size:0.7rem;">Menambahkan titik &amp; catatan dari file tanpa menghapus progres yang sudah ada.</span>
+                            </span>
+                        </label>
+                        <label class="d-flex align-items-start gap-2 p-2 rounded" style="background:rgba(239,68,68,0.08); border:1px solid rgba(239,68,68,0.25); cursor:pointer;">
+                            <input type="radio" name="swalImportMode" value="replace" class="mt-1">
+                            <span>
+                                <strong class="text-danger d-block">Timpa (Replace)</strong>
+                                <span class="text-secondary" style="font-size:0.7rem;">Menghapus progres lama pada peta yang ada di file, lalu menggantinya dengan isi backup.</span>
+                            </span>
+                        </label>
+                    </div>
+                </div>
+            `,
+            showCancelButton: true,
+            confirmButtonText: 'Impor Sekarang',
+            cancelButtonText: 'Batal',
+            background: '#13192b',
+            color: '#f1f5f9',
+            confirmButtonColor: '#e5a029',
+            didOpen: () => {
+                const fileEl = document.getElementById('swalImportFile');
+                const prevEl = document.getElementById('swalImportPreview');
+                fileEl?.addEventListener('change', async () => {
+                    parsedBackup = null;
+                    const f = fileEl.files?.[0];
+                    if (!f || !prevEl) return;
+                    try {
+                        const txt = await f.text();
+                        const obj = JSON.parse(txt);
+                        parsedBackup = obj;
+
+                        let totalRecs = 0;
+                        let mapsLabel = [];
+                        if (Array.isArray(obj?.maps)) {
+                            obj.maps.forEach((mp) => {
+                                const cnt = Array.isArray(mp.markers) ? mp.markers.length : 0;
+                                totalRecs += cnt;
+                                mapsLabel.push(`${mp.name || ('Map #' + mp.hoyolab_map_id)} (${cnt})`);
+                            });
+                        } else if (Array.isArray(obj?.point_ids)) {
+                            totalRecs = obj.point_ids.length;
+                            mapsLabel.push(`Daftar titik (${totalRecs})`);
+                        } else if (Array.isArray(obj)) {
+                            totalRecs = obj.length;
+                            mapsLabel.push(`Daftar titik (${totalRecs})`);
+                        }
+
+                        prevEl.style.display = 'block';
+                        if (totalRecs === 0) {
+                            prevEl.innerHTML = `<span class="text-warning"><i class="bi bi-exclamation-triangle me-1"></i>File JSON tidak berisi data marker.</span>`;
+                        } else {
+                            const accTxt = obj?.account?.uid ? `<div>Akun asal: <strong class="text-light">${escapeHtml(obj.account.nickname || '')} (${escapeHtml(obj.account.uid)})</strong></div>` : '';
+                            prevEl.innerHTML = `
+                                <div class="text-success fw-semibold mb-1"><i class="bi bi-check-circle-fill me-1"></i>File Valid — ${totalRecs.toLocaleString('id-ID')} titik siap diimpor</div>
+                                ${accTxt}
+                                <div>Peta: <span class="text-light">${escapeHtml(mapsLabel.join(', '))}</span></div>
+                            `;
+                        }
+                    } catch (_) {
+                        prevEl.style.display = 'block';
+                        prevEl.innerHTML = `<span class="text-danger"><i class="bi bi-x-circle me-1"></i>File bukan format JSON yang valid.</span>`;
+                    }
+                });
+            },
+            preConfirm: () => {
+                if (!parsedBackup) {
+                    Swal.showValidationMessage('Silakan pilih file backup .json yang valid terlebih dahulu.');
+                    return false;
+                }
+                const mode = document.querySelector('input[name="swalImportMode"]:checked')?.value || 'merge';
+                return { mode, backup: parsedBackup };
+            },
+        });
+
+        if (!result.isConfirmed || !result.value) return;
+
+        Swal.fire({
+            title: 'Mengimpor Backup Progres...',
+            allowOutsideClick: false,
+            allowEscapeKey: false,
+            background: '#13192b',
+            color: '#f1f5f9',
+            didOpen: () => Swal.showLoading(),
+        });
+
+        try {
+            const res = await fetch(CONFIG.routes.importProgress, {
+                method: 'POST',
+                headers: {
+                    'Content-Type': 'application/json',
+                    'Accept': 'application/json',
+                    'X-CSRF-TOKEN': CONFIG.csrfToken,
+                },
+                body: JSON.stringify({
+                    game_account_id: CONFIG.activeAccountId,
+                    mode: result.value.mode,
+                    fallback_map_id: CONFIG.activeRegion?.hoyolab_map_id || 2,
+                    backup: result.value.backup,
+                }),
+            });
+            const data = await res.json();
+            if (!res.ok || !data.ok) throw new Error(data.message || 'Gagal mengimpor backup progres.');
+
+            await Swal.fire({
+                title: 'Import Berhasil!',
+                text: data.message,
+                icon: 'success',
+                background: '#13192b',
+                color: '#f1f5f9',
+                confirmButtonColor: '#e5a029',
+            });
+
+            window.location.reload();
+        } catch (err) {
+            Swal.fire({
+                title: 'Import Gagal',
+                text: err.message || 'Terjadi kesalahan saat mengimpor backup.',
+                icon: 'error',
+                background: '#13192b',
+                color: '#f1f5f9',
+            });
+        }
+    });
 
     function updateSidebarCounter(labelId, newFoundCount, wasFound, isNowFound) {
         const meta = labelMeta[labelId];

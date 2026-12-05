@@ -20,6 +20,7 @@ class UserMapPreference extends Model
         'show_anchors',
         'altitude_filter',
         'show_layer_badges',
+        'enable_clustering',
     ];
 
     protected $casts = [
@@ -30,6 +31,7 @@ class UserMapPreference extends Model
         'hide_found'        => 'boolean',
         'show_anchors'      => 'boolean',
         'show_layer_badges' => 'boolean',
+        'enable_clustering' => 'boolean',
     ];
 
     public function gameAccount(): BelongsTo

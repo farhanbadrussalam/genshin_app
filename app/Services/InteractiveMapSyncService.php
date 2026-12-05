@@ -145,16 +145,20 @@ class InteractiveMapSyncService
         }
 
         if (Schema::hasTable('user_map_preferences')) {
-            $addAltFilter   = !Schema::hasColumn('user_map_preferences', 'altitude_filter');
-            $addLayerBadges = !Schema::hasColumn('user_map_preferences', 'show_layer_badges');
+            $addAltFilter    = !Schema::hasColumn('user_map_preferences', 'altitude_filter');
+            $addLayerBadges  = !Schema::hasColumn('user_map_preferences', 'show_layer_badges');
+            $addClustering   = !Schema::hasColumn('user_map_preferences', 'enable_clustering');
 
-            if ($addAltFilter || $addLayerBadges) {
-                Schema::table('user_map_preferences', function (Blueprint $table) use ($addAltFilter, $addLayerBadges) {
+            if ($addAltFilter || $addLayerBadges || $addClustering) {
+                Schema::table('user_map_preferences', function (Blueprint $table) use ($addAltFilter, $addLayerBadges, $addClustering) {
                     if ($addAltFilter) {
                         $table->string('altitude_filter', 20)->default('all')->after('show_anchors');
                     }
                     if ($addLayerBadges) {
                         $table->boolean('show_layer_badges')->default(true)->after('altitude_filter');
+                    }
+                    if ($addClustering) {
+                        $table->boolean('enable_clustering')->default(true)->after('show_layer_badges');
                     }
                 });
                 $changed = true;
@@ -163,14 +167,17 @@ class InteractiveMapSyncService
 
         // Catat di tabel migrations agar `php artisan migrate` berikutnya tetap sinkron & idempoten
         if ($changed && Schema::hasTable('migrations')) {
-            $migrationName = '2026_12_05_120000_add_layered_exploration_to_interactive_map';
-            $exists = DB::table('migrations')->where('migration', $migrationName)->exists();
-            if (!$exists) {
-                $nextBatch = ((int) DB::table('migrations')->max('batch')) + 1;
-                DB::table('migrations')->insert([
-                    'migration' => $migrationName,
-                    'batch'     => max(1, $nextBatch),
-                ]);
+            $nextBatch = ((int) DB::table('migrations')->max('batch')) + 1;
+            foreach ([
+                '2026_12_05_120000_add_layered_exploration_to_interactive_map',
+                '2026_12_05_150000_add_clustering_preference_to_interactive_map',
+            ] as $migrationName) {
+                if (!DB::table('migrations')->where('migration', $migrationName)->exists()) {
+                    DB::table('migrations')->insert([
+                        'migration' => $migrationName,
+                        'batch'     => max(1, $nextBatch),
+                    ]);
+                }
             }
         }
 
