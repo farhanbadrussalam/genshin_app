@@ -19,9 +19,9 @@
 
     /* ── Sidebar ──────────────────────────────────────────────────────────── */
     .imap-sidebar {
-        width: 355px;
-        min-width: 320px;
-        max-width: 90vw;
+        width: 365px;
+        min-width: 325px;
+        max-width: 92vw;
         background: linear-gradient(180deg, #111626 0%, #0d111d 100%);
         border-right: 1px solid rgba(229, 160, 41, 0.22);
         display: flex;
@@ -31,19 +31,19 @@
     }
 
     .imap-sidebar.collapsed {
-        margin-left: -355px;
+        margin-left: -365px;
     }
 
     .imap-sidebar-header {
-        padding: 0.85rem 1rem;
+        padding: 0.78rem 0.95rem;
         border-bottom: 1px solid rgba(255, 255, 255, 0.08);
-        background: rgba(15, 20, 35, 0.9);
+        background: rgba(15, 20, 35, 0.92);
     }
 
     .imap-sidebar-body {
         flex: 1;
         overflow-y: auto;
-        padding: 0.75rem 0.85rem 1.25rem;
+        padding: 0.7rem 0.85rem 1.25rem;
     }
 
     .imap-sidebar-body::-webkit-scrollbar {
@@ -58,7 +58,7 @@
         background-color: #161d31 !important;
         border: 1px solid rgba(229, 160, 41, 0.3) !important;
         color: #f1f5f9 !important;
-        font-size: 0.82rem;
+        font-size: 0.8rem;
     }
 
     .imap-select:focus {
@@ -66,9 +66,42 @@
         border-color: #e5a029 !important;
     }
 
+    /* ── Area / Region Pills ──────────────────────────────────────────────── */
+    .imap-area-pills {
+        display: flex;
+        flex-wrap: wrap;
+        gap: 0.28rem;
+        margin-top: 0.35rem;
+    }
+
+    .imap-area-pill {
+        font-size: 0.7rem;
+        padding: 0.18rem 0.5rem;
+        border-radius: 99px;
+        border: 1px solid rgba(255, 255, 255, 0.13);
+        background: rgba(255, 255, 255, 0.04);
+        color: #cbd5e1;
+        cursor: pointer;
+        transition: all 0.15s ease;
+        text-decoration: none;
+    }
+
+    .imap-area-pill:hover {
+        border-color: rgba(229, 160, 41, 0.5);
+        color: #fff;
+        background: rgba(229, 160, 41, 0.12);
+    }
+
+    .imap-area-pill.active {
+        background: rgba(229, 160, 41, 0.24);
+        border-color: #e5a029;
+        color: #ffd700;
+        font-weight: 600;
+    }
+
     .imap-tab-btn {
-        font-size: 0.78rem;
-        padding: 0.35rem 0.6rem;
+        font-size: 0.76rem;
+        padding: 0.32rem 0.55rem;
         border-radius: 8px;
         border: 1px solid rgba(255, 255, 255, 0.12);
         background: rgba(255, 255, 255, 0.04);
@@ -88,7 +121,7 @@
         background: rgba(255, 255, 255, 0.025);
         border: 1px solid rgba(255, 255, 255, 0.07);
         border-radius: 10px;
-        margin-bottom: 0.6rem;
+        margin-bottom: 0.55rem;
         overflow: hidden;
     }
 
@@ -96,7 +129,7 @@
         display: flex;
         align-items: center;
         justify-content: space-between;
-        padding: 0.52rem 0.7rem;
+        padding: 0.48rem 0.68rem;
         cursor: pointer;
         user-select: none;
         background: rgba(255, 255, 255, 0.03);
@@ -107,8 +140,68 @@
         background: rgba(229, 160, 41, 0.08);
     }
 
+    .imap-group-select-btn {
+        font-size: 0.66rem;
+        padding: 0.12rem 0.42rem;
+        border-radius: 6px;
+        border: 1px solid rgba(255, 255, 255, 0.16);
+        background: rgba(255, 255, 255, 0.05);
+        color: #cbd5e1;
+        cursor: pointer;
+        transition: all 0.15s ease;
+        white-space: nowrap;
+    }
+
+    .imap-group-select-btn:hover {
+        border-color: #e5a029;
+        color: #ffd700;
+        background: rgba(229, 160, 41, 0.15);
+    }
+
+    .imap-group-select-btn.all-active {
+        background: rgba(229, 160, 41, 0.26);
+        border-color: #e5a029;
+        color: #ffd700;
+        font-weight: 600;
+    }
+
+    .imap-group-select-btn.partial-active {
+        border-color: rgba(229, 160, 41, 0.55);
+        color: #fde68a;
+    }
+
+    .imap-bulk-done-btn {
+        font-size: 0.72rem;
+        width: 22px;
+        height: 22px;
+        padding: 0;
+        border-radius: 6px;
+        border: 1px solid rgba(34, 197, 94, 0.35);
+        background: rgba(34, 197, 94, 0.08);
+        color: #86efac;
+        display: inline-flex;
+        align-items: center;
+        justify-content: center;
+        cursor: pointer;
+        flex-shrink: 0;
+        transition: all 0.15s ease;
+    }
+
+    .imap-bulk-done-btn:hover {
+        background: rgba(34, 197, 94, 0.25);
+        border-color: #22c55e;
+        color: #fff;
+        transform: scale(1.06);
+    }
+
+    .imap-bulk-done-btn.is-complete {
+        background: rgba(34, 197, 94, 0.28);
+        border-color: #22c55e;
+        color: #4ade80;
+    }
+
     .imap-cat-group-title {
-        font-size: 0.82rem;
+        font-size: 0.8rem;
         font-weight: 600;
         color: #f8fafc;
         display: flex;
@@ -117,10 +210,10 @@
     }
 
     .imap-cat-children {
-        padding: 0.4rem 0.45rem 0.5rem;
+        padding: 0.38rem 0.42rem 0.48rem;
         display: grid;
         grid-template-columns: 1fr;
-        gap: 0.3rem;
+        gap: 0.28rem;
     }
 
     .imap-cat-item {
@@ -128,13 +221,13 @@
         align-items: center;
         justify-content: space-between;
         gap: 0.45rem;
-        padding: 0.38rem 0.55rem;
+        padding: 0.36rem 0.52rem;
         border-radius: 8px;
         border: 1px solid transparent;
         background: rgba(15, 23, 42, 0.55);
         color: #cbd5e1;
         cursor: pointer;
-        font-size: 0.78rem;
+        font-size: 0.77rem;
         transition: all 0.15s ease;
         text-align: left;
         width: 100%;
@@ -162,7 +255,7 @@
     }
 
     .imap-cat-badge {
-        font-size: 0.7rem;
+        font-size: 0.69rem;
         padding: 0.12rem 0.42rem;
         border-radius: 99px;
         background: rgba(255, 255, 255, 0.08);
@@ -194,11 +287,17 @@
         background: #0c1220;
     }
 
-    .imap-toggle-sidebar-btn {
+    .imap-top-controls {
         position: absolute;
         top: 12px;
         left: 12px;
         z-index: 600;
+        display: flex;
+        align-items: center;
+        gap: 0.45rem;
+    }
+
+    .imap-toggle-sidebar-btn {
         background: rgba(15, 20, 35, 0.92);
         border: 1px solid rgba(229, 160, 41, 0.45);
         color: #ffd700;
@@ -206,6 +305,74 @@
         padding: 0.4rem 0.65rem;
         font-size: 0.82rem;
         box-shadow: 0 4px 14px rgba(0, 0, 0, 0.45);
+    }
+
+    .imap-multi-btn {
+        background: rgba(15, 20, 35, 0.92);
+        border: 1px solid rgba(56, 189, 248, 0.45);
+        color: #7dd3fc;
+        border-radius: 10px;
+        padding: 0.4rem 0.7rem;
+        font-size: 0.82rem;
+        box-shadow: 0 4px 14px rgba(0, 0, 0, 0.45);
+        transition: all 0.16s ease;
+    }
+
+    .imap-multi-btn.active {
+        background: #0284c7;
+        border-color: #38bdf8;
+        color: #fff;
+        font-weight: 600;
+        box-shadow: 0 0 18px rgba(56, 189, 248, 0.55);
+    }
+
+    .imap-multi-bar {
+        position: absolute;
+        left: 50%;
+        bottom: 18px;
+        transform: translateX(-50%);
+        z-index: 650;
+        background: rgba(15, 22, 38, 0.96);
+        border: 1px solid rgba(56, 189, 248, 0.55);
+        border-radius: 14px;
+        padding: 0.55rem 0.9rem;
+        box-shadow: 0 12px 32px rgba(0, 0, 0, 0.7);
+        backdrop-filter: blur(8px);
+        display: none;
+        align-items: center;
+        gap: 0.65rem;
+        flex-wrap: wrap;
+        max-width: 94%;
+    }
+
+    .imap-multi-bar.open {
+        display: flex;
+    }
+
+    .imap-pin.is-multi-selected {
+        opacity: 1 !important;
+        filter: none !important;
+        border-color: #38bdf8 !important;
+        box-shadow: 0 0 0 3px rgba(56, 189, 248, 0.45), 0 0 14px rgba(56, 189, 248, 0.85) !important;
+        transform: scale(1.14);
+    }
+
+    .imap-pin.is-multi-selected::before {
+        content: '✓';
+        position: absolute;
+        left: -5px;
+        top: -5px;
+        width: 15px;
+        height: 15px;
+        border-radius: 50%;
+        background: #38bdf8;
+        color: #082f49;
+        font-size: 9px;
+        font-weight: 900;
+        display: flex;
+        align-items: center;
+        justify-content: center;
+        border: 1px solid #0f172a;
     }
 
     .imap-floating-status {
@@ -403,8 +570,8 @@
                 <div class="d-flex align-items-center gap-2">
                     <i class="bi bi-compass-fill text-warning fs-5"></i>
                     <div>
-                        <div class="fw-bold text-light" style="font-size: 0.92rem; line-height: 1.15;">Peta Interaktif</div>
-                        <div class="text-secondary" style="font-size: 0.7rem;">HoYoLAB Official Data • Fokus Eksplorasi</div>
+                        <div class="fw-bold text-light" style="font-size: 0.9rem; line-height: 1.15;">Peta Interaktif</div>
+                        <div class="text-secondary" style="font-size: 0.68rem;">HoYoLAB Official v2 • Fokus Eksplorasi</div>
                     </div>
                 </div>
                 <button type="button" class="btn btn-sm btn-outline-secondary d-lg-none" id="btnCloseSidebarMobile" title="Tutup Sidebar">
@@ -414,8 +581,8 @@
 
             {{-- Selector Akun Game --}}
             <div class="mb-2">
-                <label class="form-label text-secondary mb-1" style="font-size: 0.7rem;">
-                    <i class="bi bi-person-badge me-1 text-warning"></i>Akun Game (Penyimpanan Progres)
+                <label class="form-label text-secondary mb-1" style="font-size: 0.69rem;">
+                    <i class="bi bi-person-badge me-1 text-warning"></i>Akun Game (Penyimpanan Progres &amp; Filter)
                 </label>
                 @if($accounts->isNotEmpty())
                     <select id="accountSelector" class="form-select form-select-sm imap-select">
@@ -436,8 +603,8 @@
             {{-- Selector Peta + Tombol Sync --}}
             <div class="d-flex gap-1 align-items-end mb-2">
                 <div class="flex-grow-1">
-                    <label class="form-label text-secondary mb-1" style="font-size: 0.7rem;">
-                        <i class="bi bi-globe-asia-australia me-1 text-info"></i>Wilayah Peta
+                    <label class="form-label text-secondary mb-1" style="font-size: 0.69rem;">
+                        <i class="bi bi-globe-asia-australia me-1 text-info"></i>Peta Utama
                     </label>
                     <select id="mapSelector" class="form-select form-select-sm imap-select">
                         @foreach($supportedMaps as $mId => $mLabel)
@@ -457,24 +624,84 @@
                 </button>
             </div>
 
+            {{-- Selector Wilayah Teyvat (Mondstadt, Liyue, Inazuma, Sumeru, Fontaine, Natlan, Nod-Krai, Snezhnaya) --}}
+            @if(!empty($areasList) && count($areasList) > 1)
+                <div class="mb-2">
+                    <label class="form-label text-secondary mb-1 d-flex justify-content-between align-items-center" style="font-size: 0.69rem;">
+                        <span><i class="bi bi-signpost-split-fill me-1 text-warning"></i>Pilih Wilayah</span>
+                        @if($activeArea)
+                            <span class="text-warning fw-semibold">{{ $activeArea['name'] }}</span>
+                        @else
+                            <span class="text-info">Semua Wilayah</span>
+                        @endif
+                    </label>
+                    <select id="areaSelector" class="form-select form-select-sm imap-select">
+                        <option value="0" {{ $selectedAreaId === null ? 'selected' : '' }}>Semua Wilayah ({{ $activeRegion?->name_en ?? 'Teyvat' }})</option>
+                        @foreach($areasList as $area)
+                            <option value="{{ $area['area_id'] }}" {{ $selectedAreaId === (int) $area['area_id'] ? 'selected' : '' }}>
+                                {{ $area['name'] }}
+                            </option>
+                        @endforeach
+                    </select>
+                    <div class="imap-area-pills">
+                        <button type="button"
+                                class="imap-area-pill {{ $selectedAreaId === null ? 'active' : '' }}"
+                                data-pick-area="0">Semua</button>
+                        @foreach($areasList as $area)
+                            <button type="button"
+                                    class="imap-area-pill {{ $selectedAreaId === (int) $area['area_id'] ? 'active' : '' }}"
+                                    data-pick-area="{{ $area['area_id'] }}">{{ $area['name'] }}</button>
+                        @endforeach
+                    </div>
+                </div>
+            @endif
+
             {{-- Progress Bar Eksplorasi --}}
             @if($activeRegion)
                 @php
                     $expPct = $totalExpMarkers > 0 ? round(($totalExpFound / $totalExpMarkers) * 100, 1) : 0;
                 @endphp
                 <div class="p-2 rounded-3 mb-2" style="background: rgba(229, 160, 41, 0.08); border: 1px solid rgba(229, 160, 41, 0.22);">
-                    <div class="d-flex justify-content-between align-items-center mb-1" style="font-size: 0.73rem;">
-                        <span class="text-warning fw-semibold"><i class="bi bi-trophy-fill me-1"></i>Progres Eksplorasi</span>
+                    <div class="d-flex justify-content-between align-items-center mb-1" style="font-size: 0.72rem;">
+                        <span class="text-warning fw-semibold">
+                            <i class="bi bi-trophy-fill me-1"></i>Eksplorasi{{ $activeArea ? ' — ' . $activeArea['name'] : '' }}
+                        </span>
                         <span class="text-light fw-bold" id="expSummaryText">{{ number_format($totalExpFound) }} / {{ number_format($totalExpMarkers) }} ({{ $expPct }}%)</span>
                     </div>
                     <div class="progress" style="height: 6px; background: rgba(255,255,255,0.1);">
                         <div id="expProgressBar" class="progress-bar bg-warning" role="progressbar" style="width: {{ $expPct }}%"></div>
                     </div>
-                    @if($activeRegion->last_synced_at)
-                        <div class="text-secondary mt-1" style="font-size: 0.66rem;">
-                            Terakhir sync: {{ $activeRegion->last_synced_at->diffForHumans() }}
+
+                    {{-- Estimasi Sisa Mora & Primogem (Real-Time sesuai Wilayah Aktif) --}}
+                    <div class="mt-2 pt-2 border-top border-warning border-opacity-25">
+                        <div class="d-flex justify-content-between align-items-center gap-1" style="font-size: 0.71rem;">
+                            <div class="d-flex align-items-center gap-2 flex-wrap">
+                                <span class="text-warning" title="Estimasi sisa Mora dari Chest & Peti Mora yang belum diambil">
+                                    <i class="bi bi-coin me-1"></i><strong id="estMoraText">~0</strong> <span class="text-secondary">Mora</span>
+                                </span>
+                                <span class="text-info" title="Estimasi sisa Primogem dari Peti Harta Karun yang belum diambil">
+                                    <i class="bi bi-stars me-1"></i><strong id="estPrimoText">~0</strong> <span class="text-secondary">Primo</span>
+                                </span>
+                            </div>
+                            <button type="button" id="btnToggleRewardDetail" class="btn btn-link btn-sm text-secondary p-0 text-decoration-none" style="font-size: 0.68rem;">
+                                Rincian <i class="bi bi-chevron-down" id="rewardDetailChevron"></i>
+                            </button>
                         </div>
-                    @endif
+                        <div id="rewardDetailBox" class="mt-1 pt-1 border-top border-secondary border-opacity-25 text-secondary" style="font-size: 0.68rem; display: none; line-height: 1.5;">
+                            <div class="d-flex justify-content-between">
+                                <span>Peti Harta Karun (<span id="estChestRemain">0</span> sisa):</span>
+                                <span class="text-light" id="estChestMora">~0 Mora</span>
+                            </div>
+                            <div class="d-flex justify-content-between">
+                                <span>Peti Mora (<span id="estMoraBoxRemain">0</span> sisa):</span>
+                                <span class="text-light" id="estMoraBoxMora">~0 Mora</span>
+                            </div>
+                            <div class="d-flex justify-content-between">
+                                <span>Rentang Total Mora:</span>
+                                <span class="text-warning" id="estMoraRange">0 – 0</span>
+                            </div>
+                        </div>
+                    </div>
                 </div>
             @endif
 
@@ -494,7 +721,7 @@
             </div>
 
             {{-- Quick Toggles --}}
-            <div class="d-flex flex-wrap align-items-center justify-content-between gap-2" style="font-size: 0.74rem;">
+            <div class="d-flex flex-wrap align-items-center justify-content-between gap-2" style="font-size: 0.73rem;">
                 <div class="form-check form-switch mb-0">
                     <input class="form-check-input" type="checkbox" id="toggleHideFound">
                     <label class="form-check-label text-light" for="toggleHideFound">Sembunyikan Ditemukan</label>
@@ -505,11 +732,25 @@
                 </div>
             </div>
 
-            <div class="d-flex justify-content-between align-items-center mt-2 pt-2 border-top border-secondary border-opacity-25" style="font-size: 0.72rem;">
-                <span class="text-secondary">Aktif: <strong id="activeFilterCount" class="text-warning">0</strong> kategori</span>
-                <button type="button" id="btnClearFilters" class="btn btn-link btn-sm text-danger p-0 text-decoration-none" style="font-size: 0.72rem;">
-                    <i class="bi bi-trash3 me-1"></i>Bersihkan
-                </button>
+            {{-- Footer Filter: Counter + Pilih Semua + Simpan Filter + Bersihkan --}}
+            <div class="d-flex flex-wrap justify-content-between align-items-center mt-2 pt-2 border-top border-secondary border-opacity-25 gap-1" style="font-size: 0.72rem;">
+                <span class="text-secondary">
+                    Aktif: <strong id="activeFilterCount" class="text-warning">0</strong>
+                    <span id="savePrefBadge" class="ms-1 text-success" style="font-size: 0.67rem; display: none;">• Tersimpan ✓</span>
+                </span>
+                <div class="d-flex align-items-center gap-2">
+                    <button type="button" id="btnSelectAllFilters" class="btn btn-outline-info btn-sm py-0 px-2" style="font-size: 0.69rem;" title="Pilih semua kategori filter yang sedang tampil">
+                        <i class="bi bi-check2-all me-1"></i>Pilih Semua
+                    </button>
+                    @if($activeAccount && $activeRegion)
+                        <button type="button" id="btnSaveFilters" class="btn btn-outline-warning btn-sm py-0 px-2" style="font-size: 0.69rem;" title="Simpan filter & wilayah ke akun agar otomatis aktif saat dibuka lagi">
+                            <i class="bi bi-bookmark-check-fill me-1"></i>Simpan
+                        </button>
+                    @endif
+                    <button type="button" id="btnClearFilters" class="btn btn-link btn-sm text-danger p-0 text-decoration-none" style="font-size: 0.71rem;">
+                        <i class="bi bi-trash3 me-1"></i>Bersihkan
+                    </button>
+                </div>
             </div>
         </div>
 
@@ -519,7 +760,7 @@
                 <div class="text-center py-4 px-2">
                     <i class="bi bi-cloud-download text-warning" style="font-size: 2.2rem;"></i>
                     <p class="text-light fw-semibold mt-2 mb-1">Data Peta Belum Disinkronkan</p>
-                    <p class="text-secondary small mb-3">Klik tombol Sync di bawah untuk mengunduh peta & marker terbaru dari HoYoLAB Public API.</p>
+                    <p class="text-secondary small mb-3">Klik tombol Sync di bawah untuk mengunduh peta &amp; marker terbaru dari HoYoLAB Public API.</p>
                     <button type="button" class="btn btn-warning btn-sm fw-semibold" id="btnSyncFirstTime">
                         <i class="bi bi-arrow-repeat me-1"></i>Sync Peta Teyvat Sekarang
                     </button>
@@ -530,26 +771,48 @@
                          data-group-exploration="{{ $group['is_exploration'] ? '1' : '0' }}"
                          data-group-id="{{ $group['label_id'] }}">
                         <div class="imap-cat-group-header" data-toggle-group="{{ $group['label_id'] }}">
-                            <div class="imap-cat-group-title">
+                            <div class="imap-cat-group-title text-truncate">
                                 <i class="bi bi-chevron-down small text-warning group-chevron"></i>
-                                <span>{{ $group['name'] }}</span>
+                                <span class="text-truncate">{{ $group['name'] }}</span>
                             </div>
-                            <span class="imap-cat-badge">{{ $group['found_count'] }}/{{ $group['marker_count'] }}</span>
+                            <div class="d-flex align-items-center gap-1 flex-shrink-0">
+                                @if($activeAccount)
+                                    @php
+                                        $groupDone = $group['marker_count'] > 0 && $group['found_count'] >= $group['marker_count'];
+                                    @endphp
+                                    <button type="button"
+                                            class="imap-bulk-done-btn {{ $groupDone ? 'is-complete' : '' }}"
+                                            data-bulk-group="{{ $group['label_id'] }}"
+                                            data-bulk-title="{{ $group['name'] }}"
+                                            title="{{ $groupDone ? 'Reset semua marker di grup ini ke belum selesai' : 'Tandai semua marker di grup ini sudah selesai' }}">
+                                        <i class="bi {{ $groupDone ? 'bi-check-circle-fill' : 'bi-check2-circle' }}"></i>
+                                    </button>
+                                @endif
+                                <button type="button"
+                                        class="imap-group-select-btn"
+                                        data-select-group="{{ $group['label_id'] }}"
+                                        title="Pilih / batal pilih semua di {{ $group['name'] }}">
+                                    Semua
+                                </button>
+                                <span class="imap-cat-badge {{ ($group['marker_count'] > 0 && $group['found_count'] >= $group['marker_count']) ? 'complete' : '' }}" data-group-badge="{{ $group['label_id'] }}">{{ $group['found_count'] }}/{{ $group['marker_count'] }}</span>
+                            </div>
                         </div>
                         <div class="imap-cat-children" data-group-body="{{ $group['label_id'] }}">
                             @foreach($group['children'] as $child)
                                 @php
                                     $isDone = $child['marker_count'] > 0 && $child['found_count'] >= $child['marker_count'];
                                 @endphp
-                                <button type="button"
-                                        class="imap-cat-item"
-                                        data-label-id="{{ $child['label_id'] }}"
-                                        data-label-name="{{ strtolower($child['name']) }}"
-                                        data-label-title="{{ $child['name'] }}"
-                                        data-label-icon="{{ $child['icon_url'] }}"
-                                        data-is-exploration="{{ $child['is_exploration'] ? '1' : '0' }}"
-                                        data-total="{{ $child['marker_count'] }}"
-                                        data-found="{{ $child['found_count'] }}">
+                                <div role="button"
+                                     tabindex="0"
+                                     class="imap-cat-item"
+                                     data-group-parent="{{ $group['label_id'] }}"
+                                     data-label-id="{{ $child['label_id'] }}"
+                                     data-label-name="{{ strtolower($child['name']) }}"
+                                     data-label-title="{{ $child['name'] }}"
+                                     data-label-icon="{{ $child['icon_url'] }}"
+                                     data-is-exploration="{{ $child['is_exploration'] ? '1' : '0' }}"
+                                     data-total="{{ $child['marker_count'] }}"
+                                     data-found="{{ $child['found_count'] }}">
                                     <span class="d-flex align-items-center gap-2 text-truncate">
                                         @if($child['icon_url'])
                                             <img src="{{ $child['icon_url'] }}" alt="" class="imap-cat-icon" loading="lazy">
@@ -558,10 +821,21 @@
                                         @endif
                                         <span class="text-truncate">{{ $child['name'] }}</span>
                                     </span>
-                                    <span class="imap-cat-badge {{ $isDone ? 'complete' : '' }}" data-badge-label="{{ $child['label_id'] }}">
-                                        {{ $child['found_count'] }}/{{ $child['marker_count'] }}
+                                    <span class="d-flex align-items-center gap-1 flex-shrink-0">
+                                        @if($activeAccount)
+                                            <button type="button"
+                                                    class="imap-bulk-done-btn {{ $isDone ? 'is-complete' : '' }}"
+                                                    data-bulk-item="{{ $child['label_id'] }}"
+                                                    data-bulk-title="{{ $child['name'] }}"
+                                                    title="{{ $isDone ? 'Reset item ini ke belum selesai' : 'Tandai semua ' . $child['name'] . ' sudah selesai' }}">
+                                                <i class="bi {{ $isDone ? 'bi-check-circle-fill' : 'bi-check2-circle' }}"></i>
+                                            </button>
+                                        @endif
+                                        <span class="imap-cat-badge {{ $isDone ? 'complete' : '' }}" data-badge-label="{{ $child['label_id'] }}">
+                                            {{ $child['found_count'] }}/{{ $child['marker_count'] }}
+                                        </span>
                                     </span>
-                                </button>
+                                </div>
                             @endforeach
                         </div>
                     </div>
@@ -572,14 +846,42 @@
 
     {{-- ── CANVAS PETA LEAFLET ─────────────────────────────────────────── --}}
     <main class="imap-canvas-wrap">
-        <button type="button" class="imap-toggle-sidebar-btn" id="btnToggleSidebar" title="Buka / Tutup Panel Filter">
-            <i class="bi bi-layout-sidebar-inset me-1"></i>Filter
-        </button>
+        <div class="imap-top-controls">
+            <button type="button" class="imap-toggle-sidebar-btn" id="btnToggleSidebar" title="Buka / Tutup Panel Filter">
+                <i class="bi bi-layout-sidebar-inset me-1"></i>Filter
+            </button>
+            @if($activeAccount && $activeRegion)
+                <button type="button" class="imap-multi-btn" id="btnToggleMultiSelect" title="Aktifkan Mode Multi Tandai untuk memilih banyak pin sekaligus">
+                    <i class="bi bi-ui-checks-grid me-1"></i>Multi Tandai
+                </button>
+            @endif
+        </div>
 
         <div class="imap-floating-status" id="mapStatusPill">
             <i class="bi bi-geo-alt-fill text-warning"></i>
             <span id="mapStatusText">Pilih kategori di kiri untuk menampilkan marker</span>
         </div>
+
+        {{-- Floating Action Bar untuk Mode Multi Tandai --}}
+        @if($activeAccount && $activeRegion)
+            <div class="imap-multi-bar" id="multiSelectBar">
+                <div class="d-flex align-items-center gap-2 text-light" style="font-size: 0.8rem;">
+                    <i class="bi bi-ui-checks-grid text-info"></i>
+                    <span>Terpilih: <strong id="multiSelectedCount" class="text-info">0</strong> titik</span>
+                </div>
+                <div class="d-flex align-items-center gap-1">
+                    <button type="button" id="btnMultiMarkDone" class="btn btn-success btn-sm fw-semibold py-1 px-2" style="font-size: 0.76rem;" disabled>
+                        <i class="bi bi-check-circle-fill me-1"></i>Tandai Selesai
+                    </button>
+                    <button type="button" id="btnMultiMarkUndone" class="btn btn-outline-danger btn-sm fw-semibold py-1 px-2" style="font-size: 0.76rem;" disabled>
+                        <i class="bi bi-x-circle me-1"></i>Reset
+                    </button>
+                    <button type="button" id="btnMultiCancel" class="btn btn-outline-secondary btn-sm py-1 px-2" style="font-size: 0.76rem;">
+                        Keluar
+                    </button>
+                </div>
+            </div>
+        @endif
 
         <div id="leaflet-map"></div>
     </main>
@@ -596,13 +898,25 @@
     $activeRegionPayload = $activeRegion ? [
         'id'             => $activeRegion->id,
         'hoyolab_map_id' => $activeRegion->hoyolab_map_id,
+        'map_version'    => $activeRegion->map_version,
         'name'           => $activeRegion->name,
         'total_width'    => $activeRegion->total_width,
         'total_height'   => $activeRegion->total_height,
         'origin_x'       => $activeRegion->origin_x,
         'origin_y'       => $activeRegion->origin_y,
+        'min_zoom'       => $activeRegion->min_zoom ?? -4,
+        'max_zoom'       => $activeRegion->max_zoom ?? 0,
         'slices'         => $activeRegion->slices_json ?? [],
         'anchors'        => $activeRegion->anchors_json ?? [],
+        'areas'          => $activeRegion->areas_json ?? [],
+    ] : null;
+
+    $savedPrefPayload = $savedPreference ? [
+        'selected_area_id' => $savedPreference->selected_area_id,
+        'active_label_ids' => $savedPreference->active_label_ids ?? [],
+        'tab_mode'         => $savedPreference->tab_mode ?? 'exploration',
+        'hide_found'       => (bool) $savedPreference->hide_found,
+        'show_anchors'     => (bool) $savedPreference->show_anchors,
     ] : null;
 @endphp
 <script src="https://unpkg.com/leaflet@1.9.4/dist/leaflet.js" crossorigin=""></script>
@@ -610,10 +924,15 @@
 (function () {
     'use strict';
 
+    const EMPTY_TILE = 'data:image/gif;base64,R0lGODlhAQABAIAAAAAAAP///yH5BAEAAAAALAAAAAABAAEAAAIBRAA7';
+
     const CONFIG = {
         csrfToken: @json(csrf_token()),
         activeAccountId: @json($activeAccount?->id),
         activeRegion: @json($activeRegionPayload),
+        selectedAreaId: @json($selectedAreaId),
+        activeArea: @json($activeArea),
+        savedPreference: @json($savedPrefPayload),
         totalExpMarkers: @json($totalExpMarkers),
         totalExpFound: @json($totalExpFound),
         routes: {
@@ -621,12 +940,15 @@
             markers: @json(route('interactive-map.markers')),
             pointDetailBase: @json(url('interactive-map/point')),
             toggleFound: @json(route('interactive-map.toggle-found')),
+            bulkFound: @json(route('interactive-map.bulk-found')),
+            bulkPoints: @json(route('interactive-map.bulk-points')),
+            savePreferences: @json(route('interactive-map.save-preferences')),
             sync: @json(route('interactive-map.sync')),
         }
     };
 
     const STORAGE_KEY_LABELS = CONFIG.activeRegion
-        ? `genshin_imap_labels_${CONFIG.activeRegion.hoyolab_map_id}`
+        ? `genshin_imap_labels_${CONFIG.activeAccountId || 0}_${CONFIG.activeRegion.hoyolab_map_id}`
         : 'genshin_imap_labels_2';
 
     // State
@@ -635,16 +957,21 @@
     let anchorLayer = null;
     let activeLabels = new Set();
     let labelMeta = {}; // label_id -> { title, icon, total, found, isExploration }
-    let loadedMarkers = []; // semua marker untuk activeLabels saat ini
-    let renderedMarkerMap = new Map(); // point_id -> L.Marker
-    let currentTabMode = 'exploration';
-    let hideFound = false;
-    let showAnchors = true;
+    let loadedMarkers = [];
+    let renderedMarkerMap = new Map(); // point_id -> { marker, found, selected }
+    let multiSelectMode = false;
+    let multiSelectedPoints = new Set();
+    let currentTabMode = CONFIG.savedPreference?.tab_mode || 'exploration';
+    let hideFound = Boolean(CONFIG.savedPreference?.hide_found ?? false);
+    let showAnchors = CONFIG.savedPreference ? Boolean(CONFIG.savedPreference.show_anchors) : true;
+    let isV2TileMode = Boolean(CONFIG.activeRegion?.map_version);
+    let saveTimer = null;
 
     // ── Helper UI ──────────────────────────────────────────────────────────
     const sidebarEl       = document.getElementById('imapSidebar');
     const statusTextEl    = document.getElementById('mapStatusText');
     const activeCountEl   = document.getElementById('activeFilterCount');
+    const savePrefBadgeEl = document.getElementById('savePrefBadge');
     const searchInputEl   = document.getElementById('categorySearch');
     const toggleHideEl    = document.getElementById('toggleHideFound');
     const toggleAnchorsEl = document.getElementById('toggleAnchors');
@@ -682,6 +1009,68 @@
         lightboxEl.classList.add('open');
     };
 
+    // ── Simpan Preferensi Filter ke Database (+ localStorage fallback) ─────
+    function scheduleSavePreferences(showToast = false) {
+        try {
+            localStorage.setItem(STORAGE_KEY_LABELS, JSON.stringify(Array.from(activeLabels)));
+        } catch (_) {}
+
+        if (activeCountEl) activeCountEl.textContent = String(activeLabels.size);
+
+        if (!CONFIG.activeAccountId || !CONFIG.activeRegion) return;
+
+        if (saveTimer) clearTimeout(saveTimer);
+        saveTimer = setTimeout(() => persistPreferencesToServer(showToast), showToast ? 10 : 550);
+    }
+
+    async function persistPreferencesToServer(showToast = false, overrideAreaId = undefined) {
+        if (!CONFIG.activeAccountId || !CONFIG.activeRegion) return;
+
+        const areaIdToSave = overrideAreaId !== undefined ? overrideAreaId : CONFIG.selectedAreaId;
+
+        try {
+            const res = await fetch(CONFIG.routes.savePreferences, {
+                method: 'POST',
+                headers: {
+                    'Content-Type': 'application/json',
+                    'Accept': 'application/json',
+                    'X-CSRF-TOKEN': CONFIG.csrfToken,
+                },
+                body: JSON.stringify({
+                    game_account_id: CONFIG.activeAccountId,
+                    map_region_id: CONFIG.activeRegion.id,
+                    selected_area_id: areaIdToSave || null,
+                    active_label_ids: Array.from(activeLabels),
+                    tab_mode: currentTabMode,
+                    hide_found: hideFound,
+                    show_anchors: showAnchors,
+                }),
+            });
+
+            if (res.ok) {
+                if (savePrefBadgeEl) {
+                    savePrefBadgeEl.style.display = 'inline';
+                }
+                if (showToast) {
+                    Swal.fire({
+                        toast: true,
+                        position: 'top-end',
+                        icon: 'success',
+                        title: 'Filter & wilayah tersimpan!',
+                        showConfirmButton: false,
+                        timer: 1800,
+                        background: '#13192b',
+                        color: '#f1f5f9',
+                    });
+                }
+            }
+        } catch (_) {}
+    }
+
+    document.getElementById('btnSaveFilters')?.addEventListener('click', () => {
+        persistPreferencesToServer(true);
+    });
+
     // ── Sidebar Toggle ─────────────────────────────────────────────────────
     document.getElementById('btnToggleSidebar')?.addEventListener('click', () => {
         sidebarEl?.classList.toggle('collapsed');
@@ -691,14 +1080,37 @@
         sidebarEl?.classList.add('collapsed');
     });
 
-    // ── Account & Map Selectors ────────────────────────────────────────────
-    document.getElementById('accountSelector')?.addEventListener('change', (e) => {
+    // ── Navigasi Akun, Peta, dan Wilayah Teyvat ────────────────────────────
+    function navigateMap({ accountId, mapId, areaId }) {
         const url = new URL(CONFIG.routes.index, window.location.origin);
-        url.searchParams.set('account_id', e.target.value);
-        if (CONFIG.activeRegion) {
-            url.searchParams.set('map_id', CONFIG.activeRegion.hoyolab_map_id);
+        const acc = accountId !== undefined ? accountId : CONFIG.activeAccountId;
+        const mp  = mapId !== undefined ? mapId : CONFIG.activeRegion?.hoyolab_map_id;
+        if (acc) url.searchParams.set('account_id', acc);
+        if (mp) url.searchParams.set('map_id', mp);
+        if (areaId !== undefined) {
+            url.searchParams.set('area_id', areaId || 0);
         }
         window.location.href = url.toString();
+    }
+
+    document.getElementById('accountSelector')?.addEventListener('change', (e) => {
+        navigateMap({ accountId: e.target.value });
+    });
+
+    async function switchArea(areaIdNum) {
+        const normalized = areaIdNum > 0 ? areaIdNum : null;
+        await persistPreferencesToServer(false, normalized);
+        navigateMap({ areaId: areaIdNum });
+    }
+
+    document.getElementById('areaSelector')?.addEventListener('change', (e) => {
+        switchArea(Number(e.target.value));
+    });
+
+    document.querySelectorAll('[data-pick-area]').forEach((btn) => {
+        btn.addEventListener('click', () => {
+            switchArea(Number(btn.dataset.pickArea || 0));
+        });
     });
 
     document.getElementById('mapSelector')?.addEventListener('change', async (e) => {
@@ -727,19 +1139,14 @@
             return;
         }
 
-        const url = new URL(CONFIG.routes.index, window.location.origin);
-        url.searchParams.set('map_id', mapId);
-        if (CONFIG.activeAccountId) {
-            url.searchParams.set('account_id', CONFIG.activeAccountId);
-        }
-        window.location.href = url.toString();
+        navigateMap({ mapId });
     });
 
     // ── Sync Map Action ────────────────────────────────────────────────────
     async function triggerMapSync(mapId) {
         Swal.fire({
             title: 'Menyinkronkan Peta HoYoLAB...',
-            html: 'Mengunduh potongan peta, kategori, dan titik marker terbaru.<br><small class="text-secondary">Untuk Teyvat (90.000+ marker) bisa memakan waktu 15–30 detik.</small>',
+            html: 'Mengunduh konfigurasi tile terbaru (termasuk Natlan, Nod-Krai, Snezhnaya), kategori, dan titik marker.<br><small class="text-secondary">Untuk Teyvat (90.000+ marker) bisa memakan waktu 15–30 detik.</small>',
             allowOutsideClick: false,
             allowEscapeKey: false,
             background: '#13192b',
@@ -771,12 +1178,7 @@
                 confirmButtonColor: '#e5a029',
             });
 
-            const url = new URL(CONFIG.routes.index, window.location.origin);
-            url.searchParams.set('map_id', mapId);
-            if (CONFIG.activeAccountId) {
-                url.searchParams.set('account_id', CONFIG.activeAccountId);
-            }
-            window.location.href = url.toString();
+            navigateMap({ mapId });
         } catch (err) {
             Swal.fire({
                 title: 'Sync Gagal',
@@ -802,6 +1204,7 @@
     document.querySelectorAll('.imap-cat-item').forEach((btn) => {
         const lid = Number(btn.dataset.labelId);
         labelMeta[lid] = {
+            groupId: Number(btn.dataset.groupParent || 0),
             title: btn.dataset.labelTitle || 'Marker',
             icon: btn.dataset.labelIcon || '',
             total: Number(btn.dataset.total || 0),
@@ -809,7 +1212,7 @@
             isExploration: btn.dataset.isExploration === '1',
         };
 
-        btn.addEventListener('click', () => {
+        const toggleItem = () => {
             if (activeLabels.has(lid)) {
                 activeLabels.delete(lid);
                 btn.classList.remove('active');
@@ -817,10 +1220,401 @@
                 activeLabels.add(lid);
                 btn.classList.add('active');
             }
-            saveActiveLabels();
+            updateGroupSelectStates();
+            scheduleSavePreferences(false);
+            fetchAndRenderMarkers();
+        };
+
+        btn.addEventListener('click', toggleItem);
+        btn.addEventListener('keydown', (e) => {
+            if (e.key === 'Enter' || e.key === ' ') {
+                e.preventDefault();
+                toggleItem();
+            }
+        });
+    });
+
+    // ── Tandai Selesai Semua / Reset per Grup Kategori & per Item ──────────
+    async function executeBulkFound({ labelIds, title, totalMarkers, allCurrentlyDone }) {
+        if (!CONFIG.activeAccountId || !CONFIG.activeRegion || !labelIds.length) return;
+
+        const targetFound = !allCurrentlyDone;
+        const scopeLabel = CONFIG.activeArea
+            ? `khusus wilayah <strong>${escapeHtml(CONFIG.activeArea.name)}</strong>`
+            : `di seluruh peta <strong>${escapeHtml(CONFIG.activeRegion.name)}</strong>`;
+
+        const confirm = await Swal.fire({
+            title: targetFound ? 'Tandai Semua Sudah Selesai?' : 'Reset Status Selesai?',
+            html: targetFound
+                ? `Semua titik <strong>${escapeHtml(title)}</strong> (${totalMarkers.toLocaleString('id-ID')} titik) ${scopeLabel} akan ditandai <strong>Sudah Diambil</strong>.`
+                : `Semua titik <strong>${escapeHtml(title)}</strong> (${totalMarkers.toLocaleString('id-ID')} titik) ${scopeLabel} akan di-reset menjadi <strong>Belum Diambil</strong>.`,
+            icon: targetFound ? 'question' : 'warning',
+            showCancelButton: true,
+            confirmButtonText: targetFound ? 'Ya, Tandai Selesai' : 'Ya, Reset Semua',
+            cancelButtonText: 'Batal',
+            background: '#13192b',
+            color: '#f1f5f9',
+            confirmButtonColor: targetFound ? '#22c55e' : '#ef4444',
+        });
+
+        if (!confirm.isConfirmed) return;
+
+        Swal.fire({
+            title: targetFound ? 'Menandai Selesai...' : 'Mereset Status...',
+            allowOutsideClick: false,
+            allowEscapeKey: false,
+            background: '#13192b',
+            color: '#f1f5f9',
+            didOpen: () => Swal.showLoading(),
+        });
+
+        try {
+            const res = await fetch(CONFIG.routes.bulkFound, {
+                method: 'POST',
+                headers: {
+                    'Content-Type': 'application/json',
+                    'Accept': 'application/json',
+                    'X-CSRF-TOKEN': CONFIG.csrfToken,
+                },
+                body: JSON.stringify({
+                    game_account_id: CONFIG.activeAccountId,
+                    map_region_id: CONFIG.activeRegion.id,
+                    label_ids: labelIds,
+                    area_id: CONFIG.selectedAreaId || null,
+                    is_found: targetFound,
+                }),
+            });
+
+            const data = await res.json();
+            if (!res.ok || !data.ok) {
+                throw new Error(data.message || 'Gagal memperbarui status massal.');
+            }
+
+            const countsByLabel = data.counts_by_label || {};
+            const touchedGroupIds = new Set();
+
+            labelIds.forEach((lid) => {
+                const meta = labelMeta[lid];
+                if (!meta) return;
+
+                const oldFound = meta.found;
+                const newFound = Number(countsByLabel[lid] ?? (targetFound ? meta.total : 0));
+                meta.found = newFound;
+
+                if (meta.isExploration) {
+                    CONFIG.totalExpFound = Math.max(0, CONFIG.totalExpFound + (newFound - oldFound));
+                }
+
+                syncItemBadgeAndButton(lid);
+                if (meta.groupId) touchedGroupIds.add(meta.groupId);
+            });
+
+            touchedGroupIds.forEach((gid) => syncGroupBadgeAndButton(gid));
+            syncExplorationProgressBar();
+
+            // Update marker yang sedang tampil di peta
+            const labelSet = new Set(labelIds);
+            let needRedraw = false;
+            for (let i = 0; i < loadedMarkers.length; i++) {
+                if (labelSet.has(loadedMarkers[i].label_id)) {
+                    loadedMarkers[i].found = targetFound;
+                    needRedraw = true;
+                }
+            }
+            if (needRedraw) {
+                renderVisibleMarkers();
+            }
+
+            Swal.fire({
+                toast: true,
+                position: 'top-end',
+                icon: 'success',
+                title: targetFound
+                    ? `${Number(data.affected || 0).toLocaleString('id-ID')} titik ditandai selesai!`
+                    : `${Number(data.affected || 0).toLocaleString('id-ID')} titik di-reset!`,
+                showConfirmButton: false,
+                timer: 2200,
+                background: '#13192b',
+                color: '#f1f5f9',
+            });
+        } catch (err) {
+            Swal.fire({
+                title: 'Gagal Memperbarui',
+                text: err.message || 'Terjadi kesalahan.',
+                icon: 'error',
+                background: '#13192b',
+                color: '#f1f5f9',
+            });
+        }
+    }
+
+    document.querySelectorAll('[data-bulk-group]').forEach((btn) => {
+        btn.addEventListener('click', (e) => {
+            e.stopPropagation();
+            const gid = btn.dataset.bulkGroup;
+            const title = btn.dataset.bulkTitle || 'Grup Kategori';
+            const body = document.querySelector(`[data-group-body="${gid}"]`);
+            if (!body) return;
+
+            const visibleItems = Array.from(body.querySelectorAll('.imap-cat-item'))
+                .filter((el) => el.style.display !== 'none');
+
+            const labelIds = visibleItems.map((el) => Number(el.dataset.labelId));
+            let totalMarkers = 0;
+            let totalFound = 0;
+            labelIds.forEach((lid) => {
+                const m = labelMeta[lid];
+                if (m) {
+                    totalMarkers += m.total;
+                    totalFound += m.found;
+                }
+            });
+
+            executeBulkFound({
+                labelIds,
+                title,
+                totalMarkers,
+                allCurrentlyDone: totalMarkers > 0 && totalFound >= totalMarkers,
+            });
+        });
+    });
+
+    document.querySelectorAll('[data-bulk-item]').forEach((btn) => {
+        btn.addEventListener('click', (e) => {
+            e.stopPropagation();
+            const lid = Number(btn.dataset.bulkItem);
+            const meta = labelMeta[lid];
+            if (!meta) return;
+
+            executeBulkFound({
+                labelIds: [lid],
+                title: meta.title,
+                totalMarkers: meta.total,
+                allCurrentlyDone: meta.total > 0 && meta.found >= meta.total,
+            });
+        });
+    });
+
+    function syncItemBadgeAndButton(labelId) {
+        const meta = labelMeta[labelId];
+        if (!meta) return;
+        const isDone = meta.total > 0 && meta.found >= meta.total;
+
+        const badge = document.querySelector(`[data-badge-label="${labelId}"]`);
+        if (badge) {
+            badge.textContent = `${meta.found}/${meta.total}`;
+            badge.classList.toggle('complete', isDone);
+        }
+
+        const btn = document.querySelector(`[data-bulk-item="${labelId}"]`);
+        if (btn) {
+            btn.classList.toggle('is-complete', isDone);
+            btn.title = isDone
+                ? 'Reset item ini ke belum selesai'
+                : `Tandai semua ${meta.title} sudah selesai`;
+            const icon = btn.querySelector('i');
+            if (icon) {
+                icon.className = isDone ? 'bi bi-check-circle-fill' : 'bi bi-check2-circle';
+            }
+        }
+    }
+
+    function syncGroupBadgeAndButton(groupId) {
+        const body = document.querySelector(`[data-group-body="${groupId}"]`);
+        if (!body) return;
+
+        let total = 0;
+        let found = 0;
+        body.querySelectorAll('.imap-cat-item').forEach((el) => {
+            const m = labelMeta[Number(el.dataset.labelId)];
+            if (m) {
+                total += m.total;
+                found += m.found;
+            }
+        });
+
+        const isDone = total > 0 && found >= total;
+        const gBadge = document.querySelector(`[data-group-badge="${groupId}"]`);
+        if (gBadge) {
+            gBadge.textContent = `${found}/${total}`;
+            gBadge.classList.toggle('complete', isDone);
+        }
+
+        const gBtn = document.querySelector(`[data-bulk-group="${groupId}"]`);
+        if (gBtn) {
+            gBtn.classList.toggle('is-complete', isDone);
+            gBtn.title = isDone
+                ? 'Reset semua marker di grup ini ke belum selesai'
+                : 'Tandai semua marker di grup ini sudah selesai';
+            const icon = gBtn.querySelector('i');
+            if (icon) {
+                icon.className = isDone ? 'bi bi-check-circle-fill' : 'bi bi-check2-circle';
+            }
+        }
+    }
+
+    function syncExplorationProgressBar() {
+        const pct = CONFIG.totalExpMarkers > 0
+            ? ((CONFIG.totalExpFound / CONFIG.totalExpMarkers) * 100).toFixed(1)
+            : 0;
+        const txtEl = document.getElementById('expSummaryText');
+        const barEl = document.getElementById('expProgressBar');
+        if (txtEl) {
+            txtEl.textContent = `${CONFIG.totalExpFound.toLocaleString('id-ID')} / ${CONFIG.totalExpMarkers.toLocaleString('id-ID')} (${pct}%)`;
+        }
+        if (barEl) {
+            barEl.style.width = `${pct}%`;
+        }
+        syncRewardEstimates();
+    }
+
+    // ── Estimasi Sisa Mora & Primogem (Peti Harta Karun + Peti Mora) ───────
+    const CHEST_REWARD_RATES = {
+        17:  { minMora: 500,  maxMora: 1000, avgMora: 750,  primo: 2 },  // Common Chest
+        44:  { minMora: 1000, maxMora: 2000, avgMora: 1500, primo: 5 },  // Exquisite Chest
+        45:  { minMora: 2000, maxMora: 3000, avgMora: 2500, primo: 10 }, // Precious Chest
+        46:  { minMora: 3000, maxMora: 5000, avgMora: 4000, primo: 10 }, // Luxurious Chest
+        269: { minMora: 0,    maxMora: 0,    avgMora: 0,    primo: 5 },  // Remarkable Chest
+    };
+
+    const MORA_BOX_LABEL_IDS = new Set([359, 127, 129, 366, 596, 838, 723, 819, 329]);
+
+    function formatShortNumber(num) {
+        if (num >= 1000000) {
+            return (num / 1000000).toFixed(2).replace('.', ',') + ' Jt';
+        }
+        if (num >= 10000) {
+            return (num / 1000).toFixed(1).replace('.', ',') + ' Rb';
+        }
+        return num.toLocaleString('id-ID');
+    }
+
+    function syncRewardEstimates() {
+        let chestRemain = 0;
+        let chestMoraAvg = 0;
+        let chestMoraMin = 0;
+        let chestMoraMax = 0;
+        let totalPrimo = 0;
+
+        let moraBoxRemain = 0;
+        let moraBoxAvg = 0;
+        let moraBoxMin = 0;
+        let moraBoxMax = 0;
+
+        Object.keys(labelMeta).forEach((lidStr) => {
+            const lid = Number(lidStr);
+            const meta = labelMeta[lid];
+            if (!meta) return;
+
+            const remain = Math.max(0, meta.total - meta.found);
+            if (remain <= 0) return;
+
+            if (CHEST_REWARD_RATES[lid]) {
+                const r = CHEST_REWARD_RATES[lid];
+                chestRemain += remain;
+                chestMoraAvg += remain * r.avgMora;
+                chestMoraMin += remain * r.minMora;
+                chestMoraMax += remain * r.maxMora;
+                totalPrimo += remain * r.primo;
+                return;
+            }
+
+            const titleLower = (meta.title || '').toLowerCase();
+            if (MORA_BOX_LABEL_IDS.has(lid) || titleLower.includes('peti mora') || titleLower === 'mora') {
+                moraBoxRemain += remain;
+                moraBoxAvg += remain * 15000;
+                moraBoxMin += remain * 10000;
+                moraBoxMax += remain * 20000;
+            }
+        });
+
+        const totalMoraAvg = chestMoraAvg + moraBoxAvg;
+        const totalMoraMin = chestMoraMin + moraBoxMin;
+        const totalMoraMax = chestMoraMax + moraBoxMax;
+
+        const estMoraEl = document.getElementById('estMoraText');
+        const estPrimoEl = document.getElementById('estPrimoText');
+        const chestRemainEl = document.getElementById('estChestRemain');
+        const chestMoraEl = document.getElementById('estChestMora');
+        const moraBoxRemainEl = document.getElementById('estMoraBoxRemain');
+        const moraBoxMoraEl = document.getElementById('estMoraBoxMora');
+        const moraRangeEl = document.getElementById('estMoraRange');
+
+        if (estMoraEl) {
+            estMoraEl.textContent = '~' + formatShortNumber(totalMoraAvg);
+            estMoraEl.title = `Estimasi rata-rata: ${totalMoraAvg.toLocaleString('id-ID')} Mora (${totalMoraMin.toLocaleString('id-ID')} – ${totalMoraMax.toLocaleString('id-ID')})`;
+        }
+        if (estPrimoEl) {
+            estPrimoEl.textContent = '~' + totalPrimo.toLocaleString('id-ID');
+        }
+        if (chestRemainEl) chestRemainEl.textContent = chestRemain.toLocaleString('id-ID');
+        if (chestMoraEl) chestMoraEl.textContent = `~${formatShortNumber(chestMoraAvg)} Mora`;
+        if (moraBoxRemainEl) moraBoxRemainEl.textContent = moraBoxRemain.toLocaleString('id-ID');
+        if (moraBoxMoraEl) moraBoxMoraEl.textContent = `~${formatShortNumber(moraBoxAvg)} Mora`;
+        if (moraRangeEl) moraRangeEl.textContent = `${formatShortNumber(totalMoraMin)} – ${formatShortNumber(totalMoraMax)}`;
+    }
+
+    document.getElementById('btnToggleRewardDetail')?.addEventListener('click', () => {
+        const box = document.getElementById('rewardDetailBox');
+        const chv = document.getElementById('rewardDetailChevron');
+        if (!box) return;
+        const isHidden = box.style.display === 'none';
+        box.style.display = isHidden ? 'block' : 'none';
+        if (chv) {
+            chv.className = isHidden ? 'bi bi-chevron-up' : 'bi bi-chevron-down';
+        }
+    });
+
+    // Select All / Unselect All per Grup Kategori
+    document.querySelectorAll('[data-select-group]').forEach((selBtn) => {
+        selBtn.addEventListener('click', (e) => {
+            e.stopPropagation();
+            const gid = selBtn.dataset.selectGroup;
+            const body = document.querySelector(`[data-group-body="${gid}"]`);
+            if (!body) return;
+
+            const visibleItems = Array.from(body.querySelectorAll('.imap-cat-item'))
+                .filter((el) => el.style.display !== 'none');
+
+            if (visibleItems.length === 0) return;
+
+            const allSelected = visibleItems.every((el) => activeLabels.has(Number(el.dataset.labelId)));
+
+            visibleItems.forEach((el) => {
+                const lid = Number(el.dataset.labelId);
+                if (allSelected) {
+                    activeLabels.delete(lid);
+                    el.classList.remove('active');
+                } else {
+                    activeLabels.add(lid);
+                    el.classList.add('active');
+                }
+            });
+
+            updateGroupSelectStates();
+            scheduleSavePreferences(false);
             fetchAndRenderMarkers();
         });
     });
+
+    function updateGroupSelectStates() {
+        document.querySelectorAll('[data-select-group]').forEach((selBtn) => {
+            const gid = selBtn.dataset.selectGroup;
+            const body = document.querySelector(`[data-group-body="${gid}"]`);
+            if (!body) return;
+
+            const visibleItems = Array.from(body.querySelectorAll('.imap-cat-item'))
+                .filter((el) => el.style.display !== 'none');
+
+            const selectedCount = visibleItems.filter((el) => activeLabels.has(Number(el.dataset.labelId))).length;
+            const isAll = visibleItems.length > 0 && selectedCount === visibleItems.length;
+            const isPartial = selectedCount > 0 && selectedCount < visibleItems.length;
+
+            selBtn.classList.toggle('all-active', isAll);
+            selBtn.classList.toggle('partial-active', isPartial);
+            selBtn.textContent = isAll ? '✓ Semua' : (isPartial ? `${selectedCount}/${visibleItems.length}` : 'Semua');
+        });
+    }
 
     // Accordion collapse
     document.querySelectorAll('.imap-cat-group-header').forEach((hdr) => {
@@ -846,6 +1640,7 @@
             tabBtn.classList.add('active');
             currentTabMode = tabBtn.dataset.mode || 'exploration';
             applySidebarFilter();
+            scheduleSavePreferences(false);
         });
     });
 
@@ -869,119 +1664,206 @@
 
             groupEl.style.display = visibleChildren > 0 ? '' : 'none';
         });
+
+        updateGroupSelectStates();
     }
 
     toggleHideEl?.addEventListener('change', (e) => {
         hideFound = e.target.checked;
         renderVisibleMarkers();
+        scheduleSavePreferences(false);
     });
 
     toggleAnchorsEl?.addEventListener('change', (e) => {
         showAnchors = e.target.checked;
         renderAnchors();
+        scheduleSavePreferences(false);
+    });
+
+    document.getElementById('btnSelectAllFilters')?.addEventListener('click', () => {
+        const visibleItems = Array.from(document.querySelectorAll('.imap-cat-item'))
+            .filter((el) => el.style.display !== 'none' && el.closest('.imap-cat-group')?.style.display !== 'none');
+
+        if (visibleItems.length === 0) return;
+
+        visibleItems.forEach((el) => {
+            const lid = Number(el.dataset.labelId);
+            activeLabels.add(lid);
+            el.classList.add('active');
+        });
+
+        updateGroupSelectStates();
+        scheduleSavePreferences(false);
+        fetchAndRenderMarkers();
     });
 
     document.getElementById('btnClearFilters')?.addEventListener('click', () => {
         activeLabels.clear();
         document.querySelectorAll('.imap-cat-item.active').forEach((el) => el.classList.remove('active'));
-        saveActiveLabels();
+        updateGroupSelectStates();
+        scheduleSavePreferences(false);
         loadedMarkers = [];
         if (markerLayer) markerLayer.clearLayers();
         renderedMarkerMap.clear();
-        if (activeCountEl) activeCountEl.textContent = '0';
         setStatus('Pilih kategori di kiri untuk menampilkan marker');
     });
 
-    function saveActiveLabels() {
-        try {
-            localStorage.setItem(STORAGE_KEY_LABELS, JSON.stringify(Array.from(activeLabels)));
-        } catch (_) {}
+    function restorePreferencesUI() {
+        // Sync tab mode UI
+        document.querySelectorAll('.imap-tab-btn').forEach((b) => {
+            b.classList.toggle('active', (b.dataset.mode || 'exploration') === currentTabMode);
+        });
+        if (toggleHideEl) toggleHideEl.checked = hideFound;
+        if (toggleAnchorsEl) toggleAnchorsEl.checked = showAnchors;
+
+        // Prioritaskan filter tersimpan dari Database, fallback ke localStorage
+        let savedIds = [];
+        if (CONFIG.savedPreference && Array.isArray(CONFIG.savedPreference.active_label_ids)) {
+            savedIds = CONFIG.savedPreference.active_label_ids;
+            if (savePrefBadgeEl && savedIds.length > 0) {
+                savePrefBadgeEl.style.display = 'inline';
+            }
+        } else {
+            try {
+                const raw = localStorage.getItem(STORAGE_KEY_LABELS);
+                if (raw) {
+                    const parsed = JSON.parse(raw);
+                    if (Array.isArray(parsed)) savedIds = parsed;
+                }
+            } catch (_) {}
+        }
+
+        savedIds.forEach((lid) => {
+            const idNum = Number(lid);
+            if (labelMeta[idNum]) {
+                activeLabels.add(idNum);
+                document.querySelector(`.imap-cat-item[data-label-id="${idNum}"]`)?.classList.add('active');
+            }
+        });
         if (activeCountEl) activeCountEl.textContent = String(activeLabels.size);
     }
 
-    function restoreActiveLabels() {
-        try {
-            const raw = localStorage.getItem(STORAGE_KEY_LABELS);
-            if (!raw) return;
-            const arr = JSON.parse(raw);
-            if (!Array.isArray(arr)) return;
-            arr.forEach((lid) => {
-                const idNum = Number(lid);
-                if (labelMeta[idNum]) {
-                    activeLabels.add(idNum);
-                    document.querySelector(`.imap-cat-item[data-label-id="${idNum}"]`)?.classList.add('active');
-                }
-            });
-            if (activeCountEl) activeCountEl.textContent = String(activeLabels.size);
-        } catch (_) {}
-    }
-
-    // ── Inisialisasi Leaflet Map ───────────────────────────────────────────
+    // ── Inisialisasi Leaflet Map (WebP Tile Pyramid v2 + Fallback Slices) ──
     function initLeafletMap() {
         const region = CONFIG.activeRegion;
-        if (!region || !region.slices || region.slices.length === 0) {
+        if (!region) {
             setStatus('Belum ada data peta — klik tombol Sync di sidebar');
             return;
         }
 
-        // Custom CRS Simple dengan skala 1/32 agar zoom level 0..6 mulus & presisi
-        const SCALE = 1 / 32;
-        const HoYoCRS = L.extend({}, L.CRS.Simple, {
-            transformation: new L.Transformation(SCALE, 0, -SCALE, 0),
-        });
-
-        const rows = region.slices.length;
-        const cols = region.slices[0]?.length || 1;
-        const sliceW = region.total_width / cols;
-        const sliceH = region.total_height / rows;
         const originX = region.origin_x;
         const originY = region.origin_y;
-
-        // Batas total peta dalam koordinat [lat = -y, lng = x]
         const minX = -originX;
         const maxX = region.total_width - originX;
         const minY = -originY;
         const maxY = region.total_height - originY;
         const mapBounds = [[-maxY, minX], [-minY, maxX]];
 
-        map = L.map('leaflet-map', {
-            crs: HoYoCRS,
-            center: [0, 0],
-            zoom: 2,
-            minZoom: 0,
-            maxZoom: 6,
-            zoomSnap: 0.5,
-            zoomDelta: 0.5,
-            attributionControl: false,
-            maxBounds: [
-                [-maxY - 2500, minX - 2500],
-                [-minY + 2500, maxX + 2500],
-            ],
-            maxBoundsViscosity: 0.8,
-        });
+        if (region.map_version) {
+            // Mode V2 WebP Tile Pyramid (Memuat penuh Natlan, Nod-Krai, Snezhnaya, dst.)
+            isV2TileMode = true;
+            const minZoom = Number(region.min_zoom ?? -4);
+            const maxNativeZoom = Number(region.max_zoom ?? 0);
 
-        // Render seluruh potongan gambar (slices) HoYoLAB
-        for (let r = 0; r < rows; r++) {
-            const rowSlices = region.slices[r] || [];
-            for (let c = 0; c < rowSlices.length; c++) {
-                const url = rowSlices[c];
-                if (!url) continue;
+            const HoYoCRS = L.extend({}, L.CRS.Simple, {
+                transformation: new L.Transformation(1, originX, -1, originY),
+            });
 
-                const xMin = c * sliceW - originX;
-                const xMax = (c + 1) * sliceW - originX;
-                const yMin = r * sliceH - originY;
-                const yMax = (r + 1) * sliceH - originY;
+            map = L.map('leaflet-map', {
+                crs: HoYoCRS,
+                center: [0, 0],
+                zoom: Math.max(minZoom, -2),
+                minZoom: minZoom,
+                maxZoom: maxNativeZoom + 2,
+                zoomSnap: 0.5,
+                zoomDelta: 0.5,
+                attributionControl: false,
+                maxBounds: [
+                    [-maxY - 3500, minX - 3500],
+                    [-minY + 3500, maxX + 3500],
+                ],
+                maxBoundsViscosity: 0.8,
+            });
 
-                // [south, west], [north, east] -> lat = -y, lng = x
-                const bounds = [[-yMax, xMin], [-yMin, xMax]];
-                L.imageOverlay(url, bounds, { interactive: false }).addTo(map);
+            const HoYoTileLayer = L.TileLayer.extend({
+                getTileUrl: function (coords) {
+                    const z = coords.z;
+                    const scale = Math.pow(2, z);
+                    const maxTileX = Math.ceil((region.total_width * scale) / 256) - 1;
+                    const maxTileY = Math.ceil((region.total_height * scale) / 256) - 1;
+
+                    if (coords.x < 0 || coords.y < 0 || coords.x > maxTileX || coords.y > maxTileY) {
+                        return EMPTY_TILE;
+                    }
+
+                    const zToken = z < 0 ? 'N' + Math.abs(z) : 'P' + z;
+                    return `https://act-webstatic.hoyoverse.com/map_manage/map/${region.hoyolab_map_id}/${region.map_version}/${coords.x}_${coords.y}_${zToken}.webp`;
+                },
+            });
+
+            new HoYoTileLayer('', {
+                tileSize: 256,
+                minZoom: minZoom,
+                maxNativeZoom: maxNativeZoom,
+                maxZoom: maxNativeZoom + 2,
+                noWrap: true,
+                errorTileUrl: EMPTY_TILE,
+            }).addTo(map);
+        } else if (region.slices && region.slices.length > 0) {
+            // Fallback mode v1 slices
+            isV2TileMode = false;
+            const SCALE = 1 / 32;
+            const HoYoCRS = L.extend({}, L.CRS.Simple, {
+                transformation: new L.Transformation(SCALE, 0, -SCALE, 0),
+            });
+
+            map = L.map('leaflet-map', {
+                crs: HoYoCRS,
+                center: [0, 0],
+                zoom: 2,
+                minZoom: 0,
+                maxZoom: 6,
+                zoomSnap: 0.5,
+                zoomDelta: 0.5,
+                attributionControl: false,
+                maxBounds: [
+                    [-maxY - 2500, minX - 2500],
+                    [-minY + 2500, maxX + 2500],
+                ],
+                maxBoundsViscosity: 0.8,
+            });
+
+            const rows = region.slices.length;
+            const cols = region.slices[0]?.length || 1;
+            const sliceW = region.total_width / cols;
+            const sliceH = region.total_height / rows;
+
+            for (let r = 0; r < rows; r++) {
+                const rowSlices = region.slices[r] || [];
+                for (let c = 0; c < rowSlices.length; c++) {
+                    const url = rowSlices[c];
+                    if (!url) continue;
+                    const xMin = c * sliceW - originX;
+                    const xMax = (c + 1) * sliceW - originX;
+                    const yMin = r * sliceH - originY;
+                    const yMax = (r + 1) * sliceH - originY;
+                    L.imageOverlay(url, [[-yMax, xMin], [-yMin, xMax]], { interactive: false }).addTo(map);
+                }
             }
+        } else {
+            setStatus('Belum ada data peta — klik tombol Sync di sidebar');
+            return;
         }
 
-        // Pusatkan peta ke origin (atau tengah peta jika di luar)
-        map.fitBounds(mapBounds);
-        if (region.hoyolab_map_id === 2) {
-            map.setView([0, 0], 2);
+        // Fokuskan kamera ke wilayah yang dipilih (misal Mondstadt / Liyue / Natlan / Nod-Krai / Snezhnaya)
+        if (CONFIG.activeArea) {
+            const a = CONFIG.activeArea;
+            const areaBounds = [[-a.max_y, a.min_x], [-a.min_y, a.max_x]];
+            map.fitBounds(areaBounds, { padding: [45, 45] });
+        } else if (region.hoyolab_map_id === 2) {
+            map.setView([0, 0], isV2TileMode ? -2 : 2);
+        } else {
+            map.fitBounds(mapBounds);
         }
 
         anchorLayer = L.layerGroup().addTo(map);
@@ -1003,10 +1885,15 @@
 
         const z = map.getZoom();
         const bounds = map.getBounds().pad(0.2);
+        const childMinZoom = isV2TileMode ? -1.5 : 3;
+        const parentMaxZoom = isV2TileMode ? -0.5 : 4.5;
 
         CONFIG.activeRegion.anchors.forEach((a) => {
-            if (!a.is_parent && z < 3) return;
-            if (a.is_parent && z > 4.5) return;
+            if (CONFIG.selectedAreaId && a.area_id && Number(a.area_id) !== Number(CONFIG.selectedAreaId)) {
+                return;
+            }
+            if (!a.is_parent && z < childMinZoom) return;
+            if (a.is_parent && z > parentMaxZoom) return;
 
             const latlng = L.latLng(-a.y, a.x);
             if (!bounds.contains(latlng)) return;
@@ -1030,7 +1917,8 @@
             loadedMarkers = [];
             if (markerLayer) markerLayer.clearLayers();
             renderedMarkerMap.clear();
-            setStatus('Pilih kategori di kiri untuk menampilkan marker');
+            const areaTxt = CONFIG.activeArea ? ` (${CONFIG.activeArea.name})` : '';
+            setStatus(`Pilih kategori di kiri untuk menampilkan marker${areaTxt}`);
             return;
         }
 
@@ -1042,6 +1930,9 @@
             url.searchParams.set('label_ids', Array.from(activeLabels).join(','));
             if (CONFIG.activeAccountId) {
                 url.searchParams.set('account_id', CONFIG.activeAccountId);
+            }
+            if (CONFIG.selectedAreaId) {
+                url.searchParams.set('area_id', CONFIG.selectedAreaId);
             }
 
             const res = await fetch(url.toString(), { headers: { 'Accept': 'application/json' } });
@@ -1055,57 +1946,224 @@
         }
     }
 
-    function createPinIcon(meta, isFound) {
+    function createPinIcon(meta, isFound, isSelected = false) {
         const iconHtml = meta?.icon
             ? `<img src="${escapeHtml(meta.icon)}" alt="" loading="lazy">`
             : `<i class="bi bi-geo-alt-fill text-warning"></i>`;
 
         return L.divIcon({
             className: '',
-            html: `<div class="imap-pin ${isFound ? 'is-found' : ''}">${iconHtml}</div>`,
+            html: `<div class="imap-pin ${isFound ? 'is-found' : ''} ${isSelected ? 'is-multi-selected' : ''}">${iconHtml}</div>`,
             iconSize: [30, 30],
             iconAnchor: [15, 15],
             popupAnchor: [0, -16],
         });
     }
 
+    // ── Mode Multi Tandai (Floating Toolbar & Batch Update) ────────────────
+    const btnToggleMultiEl   = document.getElementById('btnToggleMultiSelect');
+    const multiBarEl         = document.getElementById('multiSelectBar');
+    const multiCountEl       = document.getElementById('multiSelectedCount');
+    const btnMultiDoneEl     = document.getElementById('btnMultiMarkDone');
+    const btnMultiUndoneEl   = document.getElementById('btnMultiMarkUndone');
+    const btnMultiCancelEl   = document.getElementById('btnMultiCancel');
+
+    function updateMultiSelectUI() {
+        const count = multiSelectedPoints.size;
+        if (multiCountEl) multiCountEl.textContent = String(count);
+        if (btnMultiDoneEl) btnMultiDoneEl.disabled = count === 0;
+        if (btnMultiUndoneEl) btnMultiUndoneEl.disabled = count === 0;
+        if (btnToggleMultiEl) btnToggleMultiEl.classList.toggle('active', multiSelectMode);
+        if (multiBarEl) multiBarEl.classList.toggle('open', multiSelectMode);
+    }
+
+    function setMultiSelectMode(enabled) {
+        multiSelectMode = Boolean(enabled);
+        if (!multiSelectMode) {
+            multiSelectedPoints.clear();
+        } else if (map) {
+            map.closePopup();
+        }
+        updateMultiSelectUI();
+        renderVisibleMarkers();
+    }
+
+    btnToggleMultiEl?.addEventListener('click', () => setMultiSelectMode(!multiSelectMode));
+    btnMultiCancelEl?.addEventListener('click', () => setMultiSelectMode(false));
+
+    async function applyMultiSelectAction(targetFound) {
+        if (!CONFIG.activeAccountId || !CONFIG.activeRegion || multiSelectedPoints.size === 0) return;
+
+        const pointIds = Array.from(multiSelectedPoints);
+        if (btnMultiDoneEl) btnMultiDoneEl.disabled = true;
+        if (btnMultiUndoneEl) btnMultiUndoneEl.disabled = true;
+
+        try {
+            const res = await fetch(CONFIG.routes.bulkPoints, {
+                method: 'POST',
+                headers: {
+                    'Content-Type': 'application/json',
+                    'Accept': 'application/json',
+                    'X-CSRF-TOKEN': CONFIG.csrfToken,
+                },
+                body: JSON.stringify({
+                    game_account_id: CONFIG.activeAccountId,
+                    map_region_id: CONFIG.activeRegion.id,
+                    point_ids: pointIds,
+                    area_id: CONFIG.selectedAreaId || null,
+                    is_found: targetFound,
+                }),
+            });
+
+            const data = await res.json();
+            if (!res.ok || !data.ok) {
+                throw new Error(data.message || 'Gagal menyimpan multi tandai.');
+            }
+
+            const countsByLabel = data.counts_by_label || {};
+            const touchedGroupIds = new Set();
+
+            Object.keys(countsByLabel).forEach((lidStr) => {
+                const lid = Number(lidStr);
+                const meta = labelMeta[lid];
+                if (!meta) return;
+
+                const oldFound = meta.found;
+                const newFound = Number(countsByLabel[lidStr]);
+                meta.found = newFound;
+
+                if (meta.isExploration) {
+                    CONFIG.totalExpFound = Math.max(0, CONFIG.totalExpFound + (newFound - oldFound));
+                }
+
+                syncItemBadgeAndButton(lid);
+                if (meta.groupId) touchedGroupIds.add(meta.groupId);
+            });
+
+            touchedGroupIds.forEach((gid) => syncGroupBadgeAndButton(gid));
+            syncExplorationProgressBar();
+
+            const selectedSet = new Set(pointIds);
+            for (let i = 0; i < loadedMarkers.length; i++) {
+                if (selectedSet.has(loadedMarkers[i].point_id)) {
+                    loadedMarkers[i].found = targetFound;
+                }
+            }
+
+            multiSelectedPoints.clear();
+            updateMultiSelectUI();
+            renderVisibleMarkers();
+
+            Swal.fire({
+                toast: true,
+                position: 'top-end',
+                icon: 'success',
+                title: targetFound
+                    ? `${Number(data.affected || 0)} titik ditandai selesai!`
+                    : `${Number(data.affected || 0)} titik di-reset!`,
+                showConfirmButton: false,
+                timer: 2000,
+                background: '#13192b',
+                color: '#f1f5f9',
+            });
+        } catch (err) {
+            updateMultiSelectUI();
+            Swal.fire({
+                title: 'Gagal Menyimpan',
+                text: err.message || 'Terjadi kesalahan.',
+                icon: 'error',
+                background: '#13192b',
+                color: '#f1f5f9',
+            });
+        }
+    }
+
+    btnMultiDoneEl?.addEventListener('click', () => applyMultiSelectAction(true));
+    btnMultiUndoneEl?.addEventListener('click', () => applyMultiSelectAction(false));
+
+    // Incremental / Diff-Based Marker Renderer agar menggeser & zoom peta TIDAK menutup popup
     function renderVisibleMarkers() {
         if (!map || !markerLayer) return;
 
-        markerLayer.clearLayers();
-        renderedMarkerMap.clear();
-
         if (loadedMarkers.length === 0) {
-            if (activeLabels.size > 0) setStatus('Tidak ada marker untuk kategori ini');
+            markerLayer.clearLayers();
+            renderedMarkerMap.clear();
+            if (activeLabels.size > 0) setStatus('Tidak ada marker di wilayah ini untuk kategori terpilih');
             return;
         }
 
         const bounds = map.getBounds().pad(0.25);
         const useCulling = loadedMarkers.length > 350;
+        const desiredIds = new Set();
         let visibleCount = 0;
         let foundCount = 0;
 
         for (let i = 0; i < loadedMarkers.length; i++) {
             const m = loadedMarkers[i];
             if (m.found) foundCount++;
-            if (hideFound && m.found) continue;
+
+            const existing = renderedMarkerMap.get(m.point_id);
+            const hasOpenPopup = existing && existing.marker.isPopupOpen();
+
+            if (hideFound && m.found && !hasOpenPopup) continue;
 
             const latlng = L.latLng(-m.y, m.x);
-            if (useCulling && !bounds.contains(latlng)) continue;
+            if (useCulling && !bounds.contains(latlng) && !hasOpenPopup) continue;
 
-            const meta = labelMeta[m.label_id] || { title: 'Marker', icon: '' };
-            const leafletMarker = L.marker(latlng, {
-                icon: createPinIcon(meta, m.found),
-            });
-
-            leafletMarker.on('click', () => openMarkerPopup(leafletMarker, m, meta));
-            leafletMarker.addTo(markerLayer);
-            renderedMarkerMap.set(m.point_id, leafletMarker);
+            desiredIds.add(m.point_id);
             visibleCount++;
+
+            const isSelected = multiSelectMode && multiSelectedPoints.has(m.point_id);
+            const meta = labelMeta[m.label_id] || { title: 'Marker', icon: '' };
+
+            if (existing) {
+                if (existing.found !== m.found || existing.selected !== isSelected) {
+                    existing.marker.setIcon(createPinIcon(meta, m.found, isSelected));
+                    existing.found = m.found;
+                    existing.selected = isSelected;
+                }
+            } else {
+                const leafletMarker = L.marker(latlng, {
+                    icon: createPinIcon(meta, m.found, isSelected),
+                });
+
+                leafletMarker.on('click', () => {
+                    if (multiSelectMode) {
+                        if (multiSelectedPoints.has(m.point_id)) {
+                            multiSelectedPoints.delete(m.point_id);
+                        } else {
+                            multiSelectedPoints.add(m.point_id);
+                        }
+                        const nowSel = multiSelectedPoints.has(m.point_id);
+                        leafletMarker.setIcon(createPinIcon(meta, m.found, nowSel));
+                        const entry = renderedMarkerMap.get(m.point_id);
+                        if (entry) entry.selected = nowSel;
+                        updateMultiSelectUI();
+                        return;
+                    }
+                    openMarkerPopup(leafletMarker, m, meta);
+                });
+
+                leafletMarker.addTo(markerLayer);
+                renderedMarkerMap.set(m.point_id, {
+                    marker: leafletMarker,
+                    found: m.found,
+                    selected: isSelected,
+                });
+            }
+        }
+
+        // Hapus hanya marker yang keluar dari viewport / kategori yang dimatikan (kecuali yang popup-nya terbuka)
+        for (const [pid, entry] of renderedMarkerMap.entries()) {
+            if (!desiredIds.has(pid) && !entry.marker.isPopupOpen()) {
+                markerLayer.removeLayer(entry.marker);
+                renderedMarkerMap.delete(pid);
+            }
         }
 
         const remaining = loadedMarkers.length - foundCount;
-        setStatus(`Menampilkan ${visibleCount.toLocaleString('id-ID')} di layar • Total ${loadedMarkers.length.toLocaleString('id-ID')} (${remaining.toLocaleString('id-ID')} tersisa)`);
+        const areaPrefix = CONFIG.activeArea ? `[${CONFIG.activeArea.name}] ` : '';
+        setStatus(`${areaPrefix}Tampil ${visibleCount.toLocaleString('id-ID')} • Total ${loadedMarkers.length.toLocaleString('id-ID')} (${remaining.toLocaleString('id-ID')} tersisa)`);
     }
 
     // ── Popup Detail Marker (Gambar Panduan Puzzle/Chest + Toggle Found) ───
@@ -1177,7 +2235,11 @@
     }
 
     async function openMarkerPopup(leafletMarker, m, meta) {
-        leafletMarker.bindPopup(buildPopupShell(m, meta, null, true), { maxWidth: 320 }).openPopup();
+        leafletMarker.bindPopup(buildPopupShell(m, meta, null, true), {
+            maxWidth: 320,
+            closeOnClick: false,
+            autoClose: true,
+        }).openPopup();
 
         try {
             const url = new URL(`${CONFIG.routes.pointDetailBase}/${m.id}/detail`, window.location.origin);
@@ -1221,6 +2283,7 @@
                             game_account_id: CONFIG.activeAccountId,
                             map_region_id: CONFIG.activeRegion.id,
                             hoyolab_point_id: m.point_id,
+                            area_id: CONFIG.selectedAreaId || null,
                             is_found: !m.found,
                         }),
                     });
@@ -1230,10 +2293,9 @@
                     const wasFound = m.found;
                     m.found = Boolean(data.is_found);
 
-                    // Update ikon marker di peta
                     leafletMarker.setIcon(createPinIcon(meta, m.found));
-
-                    // Update badge jumlah found di sidebar
+                    const entry = renderedMarkerMap.get(m.point_id);
+                    if (entry) entry.found = m.found;
                     updateSidebarCounter(m.label_id, data.label_found_count, wasFound, m.found);
 
                     if (hideFound && m.found) {
@@ -1262,33 +2324,24 @@
         if (!meta) return;
 
         meta.found = Number(newFoundCount || 0);
-        const badge = document.querySelector(`[data-badge-label="${labelId}"]`);
-        if (badge) {
-            badge.textContent = `${meta.found}/${meta.total}`;
-            badge.classList.toggle('complete', meta.total > 0 && meta.found >= meta.total);
+        syncItemBadgeAndButton(labelId);
+        if (meta.groupId) {
+            syncGroupBadgeAndButton(meta.groupId);
         }
 
-        // Update total progres eksplorasi di atas sidebar jika kategori eksplorasi
         if (meta.isExploration && wasFound !== isNowFound) {
             CONFIG.totalExpFound = Math.max(0, CONFIG.totalExpFound + (isNowFound ? 1 : -1));
-            const pct = CONFIG.totalExpMarkers > 0
-                ? ((CONFIG.totalExpFound / CONFIG.totalExpMarkers) * 100).toFixed(1)
-                : 0;
-            const txtEl = document.getElementById('expSummaryText');
-            const barEl = document.getElementById('expProgressBar');
-            if (txtEl) {
-                txtEl.textContent = `${CONFIG.totalExpFound.toLocaleString('id-ID')} / ${CONFIG.totalExpMarkers.toLocaleString('id-ID')} (${pct}%)`;
-            }
-            if (barEl) {
-                barEl.style.width = `${pct}%`;
-            }
+            syncExplorationProgressBar();
+        } else {
+            syncRewardEstimates();
         }
     }
 
     // ── Boot ───────────────────────────────────────────────────────────────
+    restorePreferencesUI();
     applySidebarFilter();
+    syncRewardEstimates();
     initLeafletMap();
-    restoreActiveLabels();
     if (activeLabels.size > 0) {
         fetchAndRenderMarkers();
     }

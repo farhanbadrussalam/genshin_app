@@ -12,14 +12,18 @@ class MapRegion extends Model
 
     protected $fillable = [
         'hoyolab_map_id',
+        'map_version',
         'name',
         'name_en',
         'total_width',
         'total_height',
         'origin_x',
         'origin_y',
+        'min_zoom',
+        'max_zoom',
         'slices_json',
         'anchors_json',
+        'areas_json',
         'last_synced_at',
     ];
 
@@ -29,8 +33,11 @@ class MapRegion extends Model
         'total_height'   => 'integer',
         'origin_x'       => 'float',
         'origin_y'       => 'float',
+        'min_zoom'       => 'integer',
+        'max_zoom'       => 'integer',
         'slices_json'    => 'array',
         'anchors_json'   => 'array',
+        'areas_json'     => 'array',
         'last_synced_at' => 'datetime',
     ];
 

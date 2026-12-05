@@ -3,10 +3,13 @@
     <head>
         <meta charset="utf-8">
         <meta name="viewport" content="width=device-width, initial-scale=1">
-        <meta name="description" content="Genshin Impact Material & Task Tracker">
-        <meta name="theme-color" content="#0d0f1a">
+        <meta name="description" content="Akasha Hub — Genshin Impact Companion, Inventory Tracker & Interactive Map">
+        <meta name="theme-color" content="#0d111d">
 
-        <title>{{ env('APP_NAME', 'Genshin Tracker') }}</title>
+        <title>{{ isset($title) ? $title . ' — ' . config('app.name', 'Akasha Hub') : config('app.name', 'Akasha Hub') }}</title>
+        <link rel="icon" type="image/svg+xml" href="{{ asset('images/akasha-hub-icon.svg') }}">
+        <link rel="apple-touch-icon" href="{{ asset('images/akasha-hub-icon.svg') }}">
+        <link rel="manifest" href="{{ asset('site.webmanifest') }}">
 
         <!-- Bootstrap CSS -->
         <link rel="stylesheet" href="https://cdn.jsdelivr.net/npm/bootstrap@5.3.0/dist/css/bootstrap.min.css">

@@ -8,7 +8,7 @@ use Illuminate\Console\Command;
 class SyncInteractiveMapCommand extends Command
 {
     protected $signature = 'map:sync
-                            {--map=2 : HoYoLAB map_id (2=Teyvat, 7=Enkanomiya, 9=Chasm, 34=Sea of Bygone Eras, 36=Ancient Sacred Mountain, atau "all")}
+                            {--map=2 : HoYoLAB map_id (2=Teyvat, 7=Enkanomiya, 9=Chasm, 34=Sea of Bygone Eras, 36=Ancient Sacred Mountain, 37=Temple of Space, 40=Frost Moon, atau "all")}
                             {--lang=id-id : Bahasa label (id-id atau en-us)}';
 
     protected $description = 'Sinkronisasi data Peta Interaktif Genshin Impact (slices, kategori, anchor, dan marker) dari HoYoLAB Public API';

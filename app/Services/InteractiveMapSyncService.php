@@ -13,6 +13,7 @@ use RuntimeException;
 class InteractiveMapSyncService
 {
     public const BASE_URL = 'https://sg-public-api-static.hoyolab.com/common/map_user/ys_obc/v1/map';
+    public const BASE_URL_V3 = 'https://sg-public-api-static.hoyolab.com/common/map_user/ys_obc/v3/map';
 
     /**
      * Daftar peta utama Genshin Impact di HoYoLAB Interactive Map.
@@ -23,6 +24,22 @@ class InteractiveMapSyncService
         9  => 'Chasm: Tambang Bawah Tanah',
         34 => 'Sea of Bygone Eras',
         36 => 'Ancient Sacred Mountain',
+        37 => 'Temple of Space',
+        40 => 'Frost Moon',
+    ];
+
+    /**
+     * Mapping resmi area_id Teyvat (map_id=2) dari HoYoLAB.
+     */
+    public const TEYVAT_AREA_NAMES = [
+        1  => 'Mondstadt',
+        2  => 'Liyue',
+        3  => 'Inazuma',
+        4  => 'Sumeru',
+        8  => 'Fontaine',
+        11 => 'Natlan',
+        13 => 'Nod-Krai',
+        16 => 'Snezhnaya',
     ];
 
     /**
@@ -73,29 +90,46 @@ class InteractiveMapSyncService
         @set_time_limit(0);
         @ini_set('memory_limit', '512M');
 
-        // 1. Fetch Map Info (dimensions, origin, slices)
+        // 1. Fetch Map Info dari v3/map/info agar mendapat detail_v2 (WebP tiles penuh termasuk Natlan/Nod-Krai/Snezhnaya)
         $infoRes = $this->requestJson('info', [
             'map_id' => $hoyolabMapId,
             'lang'   => $lang,
-        ]);
+        ], 30, self::BASE_URL_V3);
 
         $info = $infoRes['data']['info'] ?? null;
-        if (!$info || empty($info['detail'])) {
+        if (!$info || (empty($info['detail']) && empty($info['detail_v2']))) {
             throw new RuntimeException("Gagal mengambil info peta HoYoLAB untuk map_id={$hoyolabMapId}.");
         }
 
-        $detail = is_string($info['detail']) ? json_decode($info['detail'], true) : $info['detail'];
-        if (!is_array($detail)) {
-            throw new RuntimeException("Format detail peta tidak valid untuk map_id={$hoyolabMapId}.");
+        $detail = is_string($info['detail'] ?? null)
+            ? json_decode($info['detail'], true)
+            : ($info['detail'] ?? []);
+        $detailV2 = is_string($info['detail_v2'] ?? null)
+            ? json_decode($info['detail_v2'], true)
+            : ($info['detail_v2'] ?? []);
+
+        $hasV2 = is_array($detailV2) && !empty($detailV2['map_version']) && !empty($detailV2['total_size']);
+
+        if ($hasV2) {
+            $totalWidth  = (int) ($detailV2['total_size'][0] ?? 0);
+            $totalHeight = (int) ($detailV2['total_size'][1] ?? 0);
+            $originX     = (float) ($detailV2['origin'][0] ?? 0);
+            $originY     = (float) ($detailV2['origin'][1] ?? 0);
+            $mapVersion  = (string) $detailV2['map_version'];
+            $minZoom     = (int) ($detailV2['min_zoom'] ?? -4);
+            $maxZoom     = (int) ($detailV2['max_zoom'] ?? 0);
+        } else {
+            $totalWidth  = (int) ($detail['total_size'][0] ?? 0);
+            $totalHeight = (int) ($detail['total_size'][1] ?? 0);
+            $originX     = (float) ($detail['origin'][0] ?? 0);
+            $originY     = (float) ($detail['origin'][1] ?? 0);
+            $mapVersion  = null;
+            $minZoom     = -4;
+            $maxZoom     = 0;
         }
 
-        $totalWidth  = (int) ($detail['total_size'][0] ?? 0);
-        $totalHeight = (int) ($detail['total_size'][1] ?? 0);
-        $originX     = (float) ($detail['origin'][0] ?? 0);
-        $originY     = (float) ($detail['origin'][1] ?? 0);
-
-        // Normalisasi slices menjadi 2D array URL string agar JSON lebih ringkas
-        $rawSlices = $detail['slices'] ?? [];
+        // Normalisasi slices (fallback bila map tidak memiliki detail_v2)
+        $rawSlices = is_array($detail) ? ($detail['slices'] ?? []) : [];
         $slices    = [];
         foreach ($rawSlices as $row) {
             if (!is_array($row)) {
@@ -108,14 +142,17 @@ class InteractiveMapSyncService
             $slices[] = $rowUrls;
         }
 
-        // 2. Fetch Map Anchors (nama wilayah & sub-area)
+        // 2. Fetch Map Anchors (nama wilayah & sub-area) sekaligus bangun daftar areas_json (Mondstadt, Liyue, dll)
         $anchors = [];
+        $areas   = [];
         try {
-            $anchorRes = $this->requestJson('map_anchor/list', [
+            $anchorRes  = $this->requestJson('map_anchor/list', [
                 'map_id' => $hoyolabMapId,
                 'lang'   => $lang,
             ]);
-            $anchors = $this->normalizeAnchors($anchorRes['data']['list'] ?? []);
+            $rawAnchors = $anchorRes['data']['list'] ?? [];
+            $anchors    = $this->normalizeAnchors($rawAnchors);
+            $areas      = $this->buildAreasFromAnchors($hoyolabMapId, $rawAnchors);
         } catch (\Throwable $e) {
             Log::warning("InteractiveMapSyncService: gagal ambil anchors map_id={$hoyolabMapId}: {$e->getMessage()}");
         }
@@ -124,14 +161,18 @@ class InteractiveMapSyncService
         $region = MapRegion::updateOrCreate(
             ['hoyolab_map_id' => $hoyolabMapId],
             [
+                'map_version'    => $mapVersion,
                 'name'           => $info['name'] ?? (self::SUPPORTED_MAPS[$hoyolabMapId] ?? "Map #{$hoyolabMapId}"),
                 'name_en'        => self::SUPPORTED_MAPS[$hoyolabMapId] ?? ($info['name'] ?? null),
                 'total_width'    => $totalWidth,
                 'total_height'   => $totalHeight,
                 'origin_x'       => $originX,
                 'origin_y'       => $originY,
+                'min_zoom'       => $minZoom,
+                'max_zoom'       => $maxZoom,
                 'slices_json'    => $slices,
                 'anchors_json'   => $anchors,
+                'areas_json'     => $areas,
                 'last_synced_at' => now(),
             ]
         );
@@ -379,7 +420,7 @@ class InteractiveMapSyncService
      * @param  array<string, mixed>  $params
      * @return array<string, mixed>
      */
-    private function requestJson(string $endpoint, array $params = [], int $timeout = 30): array
+    private function requestJson(string $endpoint, array $params = [], int $timeout = 30, string $baseUrl = self::BASE_URL): array
     {
         $query = array_merge(['app_sn' => 'ys_obc'], $params);
 
@@ -390,7 +431,7 @@ class InteractiveMapSyncService
                 'User-Agent' => 'Mozilla/5.0 (Windows NT 10.0; Win64; x64) AppleWebKit/537.36',
                 'Referer'    => 'https://act.hoyolab.com/',
             ])
-            ->get(self::BASE_URL . '/' . ltrim($endpoint, '/'), $query);
+            ->get(rtrim($baseUrl, '/') . '/' . ltrim($endpoint, '/'), $query);
 
         if (!$response->successful()) {
             throw new RuntimeException("HoYoLAB Map API HTTP {$response->status()} pada endpoint {$endpoint}.");
@@ -422,8 +463,11 @@ class InteractiveMapSyncService
             $cx = (((float) ($item['l_x'] ?? 0)) + ((float) ($item['r_x'] ?? 0))) / 2;
             $cy = (((float) ($item['l_y'] ?? 0)) + ((float) ($item['r_y'] ?? 0))) / 2;
 
+            $areaId = (int) ($item['area_id'] ?? 0);
+
             $result[] = [
                 'id'        => (int) ($item['id'] ?? 0),
+                'area_id'   => $areaId,
                 'name'      => (string) $item['name'],
                 'x'         => round($cx, 2),
                 'y'         => round($cy, 2),
@@ -440,6 +484,7 @@ class InteractiveMapSyncService
 
                 $result[] = [
                     'id'        => (int) ($child['id'] ?? 0),
+                    'area_id'   => $areaId,
                     'name'      => (string) $child['name'],
                     'x'         => round($ccx, 2),
                     'y'         => round($ccy, 2),
@@ -449,6 +494,76 @@ class InteractiveMapSyncService
         }
 
         return $result;
+    }
+
+    /**
+     * Bangun daftar wilayah besar (Mondstadt, Liyue, Inazuma, Sumeru, Fontaine, Natlan, Nod-Krai, Snezhnaya)
+     * beserta bounding box & titik tengahnya untuk zoom otomatis saat wilayah dipilih.
+     *
+     * @param  array<int, mixed>  $rawList
+     * @return array<int, array<string, mixed>>
+     */
+    private function buildAreasFromAnchors(int $hoyolabMapId, array $rawList): array
+    {
+        $grouped = [];
+
+        foreach ($rawList as $item) {
+            if (!is_array($item)) {
+                continue;
+            }
+            $areaId = (int) ($item['area_id'] ?? 0);
+            if ($areaId <= 0) {
+                continue;
+            }
+
+            $lx = (float) ($item['l_x'] ?? 0);
+            $ly = (float) ($item['l_y'] ?? 0);
+            $rx = (float) ($item['r_x'] ?? 0);
+            $ry = (float) ($item['r_y'] ?? 0);
+
+            $minX = min($lx, $rx);
+            $maxX = max($lx, $rx);
+            $minY = min($ly, $ry);
+            $maxY = max($ly, $ry);
+
+            if (!isset($grouped[$areaId])) {
+                $defaultName = $hoyolabMapId === 2
+                    ? (self::TEYVAT_AREA_NAMES[$areaId] ?? (string) ($item['name'] ?? "Wilayah #{$areaId}"))
+                    : (string) ($item['name'] ?? "Wilayah #{$areaId}");
+
+                $grouped[$areaId] = [
+                    'area_id' => $areaId,
+                    'name'    => $defaultName,
+                    'min_x'   => $minX,
+                    'max_x'   => $maxX,
+                    'min_y'   => $minY,
+                    'max_y'   => $maxY,
+                ];
+            } else {
+                $grouped[$areaId]['min_x'] = min($grouped[$areaId]['min_x'], $minX);
+                $grouped[$areaId]['max_x'] = max($grouped[$areaId]['max_x'], $maxX);
+                $grouped[$areaId]['min_y'] = min($grouped[$areaId]['min_y'], $minY);
+                $grouped[$areaId]['max_y'] = max($grouped[$areaId]['max_y'], $maxY);
+            }
+        }
+
+        ksort($grouped);
+
+        $areas = [];
+        foreach ($grouped as $g) {
+            $areas[] = [
+                'area_id' => $g['area_id'],
+                'name'    => $g['name'],
+                'min_x'   => round($g['min_x'], 2),
+                'max_x'   => round($g['max_x'], 2),
+                'min_y'   => round($g['min_y'], 2),
+                'max_y'   => round($g['max_y'], 2),
+                'cx'      => round(($g['min_x'] + $g['max_x']) / 2, 2),
+                'cy'      => round(($g['min_y'] + $g['max_y']) / 2, 2),
+            ];
+        }
+
+        return $areas;
     }
 
     private function isExplorationCategory(int $labelId, string $name): bool

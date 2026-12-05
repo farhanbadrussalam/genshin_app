@@ -1,0 +1,69 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 128 128" width="128" height="128">
+  <defs>
+    <linearGradient id="bgGrad" x1="0%" y1="0%" x2="100%" y2="100%">
+      <stop offset="0%" stop-color="#19233d"/>
+      <stop offset="55%" stop-color="#111728"/>
+      <stop offset="100%" stop-color="#0a0e18"/>
+    </linearGradient>
+    <linearGradient id="goldGrad" x1="15%" y1="10%" x2="85%" y2="90%">
+      <stop offset="0%" stop-color="#fff4bf"/>
+      <stop offset="45%" stop-color="#ffd700"/>
+      <stop offset="100%" stop-color="#d98a18"/>
+    </linearGradient>
+    <linearGradient id="ringGrad" x1="0%" y1="0%" x2="100%" y2="100%">
+      <stop offset="0%" stop-color="#ffd700" stop-opacity="0.85"/>
+      <stop offset="50%" stop-color="#38bdf8" stop-opacity="0.55"/>
+      <stop offset="100%" stop-color="#e5a029" stop-opacity="0.85"/>
+    </linearGradient>
+    <radialGradient id="coreGlow" cx="50%" cy="50%" r="50%">
+      <stop offset="0%" stop-color="#e0f2fe"/>
+      <stop offset="45%" stop-color="#38bdf8"/>
+      <stop offset="100%" stop-color="#38bdf8" stop-opacity="0"/>
+    </radialGradient>
+    <filter id="softGlow" x="-25%" y="-25%" width="150%" height="150%">
+      <feGaussianBlur stdDeviation="2.5" result="blur"/>
+      <feMerge>
+        <feMergeNode in="blur"/>
+        <feMergeNode in="SourceGraphic"/>
+      </feMerge>
+    </filter>
+  </defs>
+
+  <!-- Rounded Square Midnight Navy Background -->
+  <rect x="4" y="4" width="120" height="120" rx="28" fill="url(#bgGrad)" stroke="#e5a029" stroke-opacity="0.48" stroke-width="2.5"/>
+
+  <!-- Subtle Inner Glow -->
+  <circle cx="64" cy="64" r="44" fill="url(#coreGlow)" opacity="0.16"/>
+
+  <!-- Outer Astrolabe / Compass Ring -->
+  <circle cx="64" cy="64" r="42" fill="none" stroke="url(#ringGrad)" stroke-width="2.2"/>
+  <circle cx="64" cy="64" r="35" fill="none" stroke="#ffd700" stroke-opacity="0.28" stroke-width="1.2" stroke-dasharray="4 5"/>
+
+  <!-- Compass Cardinal Ticks (N, S, E, W) -->
+  <g stroke="#ffd700" stroke-width="2" stroke-linecap="round" opacity="0.85">
+    <line x1="64" y1="15" x2="64" y2="23"/>
+    <line x1="64" y1="105" x2="64" y2="113"/>
+    <line x1="15" y1="64" x2="23" y2="64"/>
+    <line x1="105" y1="64" x2="113" y2="64"/>
+  </g>
+
+  <!-- Diagonal Astrolabe Dots -->
+  <g fill="#38bdf8" opacity="0.85">
+    <circle cx="34.3" cy="34.3" r="2.2"/>
+    <circle cx="93.7" cy="34.3" r="2.2"/>
+    <circle cx="34.3" cy="93.7" r="2.2"/>
+    <circle cx="93.7" cy="93.7" r="2.2"/>
+  </g>
+
+  <!-- Secondary 4-Point Diagonal Star -->
+  <path d="M64 42 L70 58 L86 64 L70 70 L64 86 L58 70 L42 64 L58 58 Z"
+        fill="#38bdf8" fill-opacity="0.28" transform="rotate(45 64 64)"/>
+
+  <!-- Main 4-Point Primogem Star -->
+  <path d="M64 22 C66.5 47 81 61.5 106 64 C81 66.5 66.5 81 64 106 C61.5 81 47 66.5 22 64 C47 61.5 61.5 47 64 22 Z"
+        fill="url(#goldGrad)" filter="url(#softGlow)"/>
+
+  <!-- Cyan Core Crystal -->
+  <circle cx="64" cy="64" r="10.5" fill="url(#coreGlow)"/>
+  <path d="M64 56 L68.5 64 L64 72 L59.5 64 Z" fill="#e0f2fe"/>
+</svg>

@@ -18,14 +18,14 @@
 
     {{-- Brand / Logo --}}
     @if($isGenshinActive)
-      <a class="navbar-brand d-flex align-items-center gap-2" href="{{ route('inventory.dashboard') }}" title="Genshin Impact Tracker">
-        <span class="brand-icon">✦</span>
-        <span class="fw-bold" style="letter-spacing: 0.04em;">Genshin Impact</span>
+      <a class="navbar-brand d-flex align-items-center gap-2" href="{{ route('inventory.dashboard') }}" title="Akasha Hub — Genshin Impact">
+        <img src="{{ asset('images/akasha-hub-icon.svg') }}" alt="Akasha Hub" width="28" height="28" style="border-radius: 7px;">
+        <span class="fw-bold" style="letter-spacing: 0.04em;">Akasha Hub</span>
       </a>
     @else
-      <a class="navbar-brand d-flex align-items-center gap-2" href="{{ route('welcome') }}" title="Multiverse Game Portal">
-        <span class="brand-icon">✦</span>
-        <span class="fw-bold" style="letter-spacing: 0.04em;">Game Hub</span>
+      <a class="navbar-brand d-flex align-items-center gap-2" href="{{ route('welcome') }}" title="Akasha Hub — Multiverse Game Portal">
+        <img src="{{ asset('images/akasha-hub-icon.svg') }}" alt="Akasha Hub" width="28" height="28" style="border-radius: 7px;">
+        <span class="fw-bold" style="letter-spacing: 0.04em;">Akasha Hub</span>
       </a>
     @endif
 

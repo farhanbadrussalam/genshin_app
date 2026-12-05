@@ -1,0 +1,17 @@
+{
+    "name": "Akasha Hub",
+    "short_name": "Akasha Hub",
+    "description": "Genshin Impact Companion, Inventory Tracker & Interactive Map",
+    "start_url": "/",
+    "display": "standalone",
+    "background_color": "#0b0e17",
+    "theme_color": "#0d111d",
+    "icons": [
+        {
+            "src": "/images/akasha-hub-icon.svg",
+            "sizes": "any",
+            "type": "image/svg+xml",
+            "purpose": "any maskable"
+        }
+    ]
+}

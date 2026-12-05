@@ -1,19 +1,21 @@
 @extends('layout.main')
 
 @section('content')
-@php $title = 'Game Hub & Portal'; @endphp
+@php $title = 'Portal Game'; @endphp
 @include('layout.header')
 
 <div class="page-container">
 
   {{-- Hero Gaming Hub Section --}}
   <div class="game-portal-hero animate-fade-in-up">
-    <div style="font-size: 2.8rem; line-height: 1; margin-bottom: 0.5rem; text-shadow: 0 0 20px rgba(229,160,41,0.5);">✦</div>
+    <div class="mb-2">
+      <img src="{{ asset('images/akasha-hub-icon.svg') }}" alt="Akasha Hub" width="64" height="64" style="border-radius: 16px; box-shadow: 0 0 24px rgba(229,160,41,0.35);">
+    </div>
     <h1 class="font-display text-gold mb-2" style="font-size: 1.85rem; letter-spacing: 0.08em;">
-      MULTIVERSE GAME HUB & INVENTORY TRACKER
+      AKASHA HUB — MULTIVERSE GAME TRACKER
     </h1>
     <p style="color: var(--text-secondary); font-size: 0.95rem; max-width: 680px; margin: 0 auto;">
-      Platform terpadu untuk pelacakan inventori karakter, kalkulator ascension material, dan scoring artefak dari berbagai game favoritmu.
+      Platform terpadu untuk pelacakan inventori karakter, peta interaktif eksplorasi, kalkulator ascension material, dan scoring artefak dari berbagai game favoritmu.
     </p>
   </div>
 
@@ -62,8 +64,8 @@
             </p>
             <div class="mb-3">
               <span class="game-tag-pill">Enka Sync</span>
+              <span class="game-tag-pill">Interactive Map</span>
               <span class="game-tag-pill">Artifact Scoring</span>
-              <span class="game-tag-pill">Ascension Calc</span>
               <span class="game-tag-pill">Task Planner</span>
             </div>
             <button type="button" class="btn-game-enter btn-active-game">

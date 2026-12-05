@@ -250,6 +250,9 @@ Route::middleware('auth')->group(function () {
         Route::get('/markers', [\App\Http\Controllers\InteractiveMapController::class, 'markers'])->name('markers');
         Route::get('/point/{mapMarker}/detail', [\App\Http\Controllers\InteractiveMapController::class, 'pointDetail'])->name('point-detail');
         Route::post('/toggle-found', [\App\Http\Controllers\InteractiveMapController::class, 'toggleFound'])->name('toggle-found');
+        Route::post('/bulk-found', [\App\Http\Controllers\InteractiveMapController::class, 'bulkFound'])->name('bulk-found');
+        Route::post('/bulk-points', [\App\Http\Controllers\InteractiveMapController::class, 'bulkPoints'])->name('bulk-points');
+        Route::post('/preferences', [\App\Http\Controllers\InteractiveMapController::class, 'savePreferences'])->name('save-preferences');
         Route::post('/sync', [\App\Http\Controllers\InteractiveMapController::class, 'sync'])->name('sync');
     });
 
