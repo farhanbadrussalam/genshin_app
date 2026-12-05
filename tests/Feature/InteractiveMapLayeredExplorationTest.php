@@ -300,6 +300,10 @@ class InteractiveMapLayeredExplorationTest extends TestCase
         $response->assertSee('Petunjuk Akses Masuk');
         $response->assertSee('floorSwitcherDock');
         $response->assertSee('entranceGuidePanel');
+        $response->assertSee('sidebarSection1');
+        $response->assertSee('sidebarSection2');
+        $response->assertSee('btnToggleCollapseAllGroups');
+        $response->assertSee('Collapse All');
         $response->assertSee('Abdju Road');
     }
 

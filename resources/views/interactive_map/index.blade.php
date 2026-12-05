@@ -995,6 +995,118 @@
         white-space: nowrap;
     }
 
+    /* ── Collapsible Sidebar Sections & Grouping Toolbar ─────────────────── */
+    .imap-sidebar-topbar {
+        padding: 0.62rem 0.9rem;
+        border-bottom: 1px solid rgba(255, 255, 255, 0.08);
+        background: rgba(15, 20, 35, 0.96);
+        display: flex;
+        align-items: center;
+        justify-content: space-between;
+        gap: 0.5rem;
+        flex-shrink: 0;
+    }
+
+    .imap-section-card {
+        background: rgba(18, 25, 43, 0.78);
+        border: 1px solid rgba(255, 255, 255, 0.09);
+        border-radius: 10px;
+        margin-bottom: 0.6rem;
+        overflow: hidden;
+    }
+
+    .imap-section-header {
+        width: 100%;
+        display: flex;
+        align-items: center;
+        justify-content: space-between;
+        gap: 0.45rem;
+        padding: 0.5rem 0.7rem;
+        background: rgba(255, 255, 255, 0.035);
+        border: 0;
+        color: #f1f5f9;
+        cursor: pointer;
+        text-align: left;
+        transition: background 0.15s ease;
+    }
+
+    .imap-section-header:hover {
+        background: rgba(229, 160, 41, 0.1);
+    }
+
+    .imap-section-title {
+        display: inline-flex;
+        align-items: center;
+        gap: 0.42rem;
+        font-size: 0.77rem;
+        font-weight: 700;
+        color: #f8fafc;
+        white-space: nowrap;
+    }
+
+    .imap-section-summary {
+        font-size: 0.67rem;
+        color: #fbbf24;
+        background: rgba(229, 160, 41, 0.13);
+        border: 1px solid rgba(229, 160, 41, 0.28);
+        padding: 0.1rem 0.45rem;
+        border-radius: 99px;
+        max-width: 155px;
+        overflow: hidden;
+        text-overflow: ellipsis;
+        white-space: nowrap;
+    }
+
+    .imap-section-chevron {
+        font-size: 0.72rem;
+        color: #94a3b8;
+        transition: transform 0.18s ease;
+        flex-shrink: 0;
+    }
+
+    .imap-section-card.is-collapsed .imap-section-chevron {
+        transform: rotate(-90deg);
+    }
+
+    .imap-section-body {
+        padding: 0.62rem 0.7rem 0.7rem;
+        border-top: 1px solid rgba(255, 255, 255, 0.07);
+    }
+
+    .imap-section-card.is-collapsed .imap-section-body {
+        display: none;
+    }
+
+    .imap-groups-toolbar {
+        display: flex;
+        align-items: center;
+        justify-content: space-between;
+        gap: 0.5rem;
+        padding: 0.25rem 0.1rem 0.45rem;
+        margin-bottom: 0.15rem;
+    }
+
+    .imap-collapse-all-btn {
+        font-size: 0.69rem;
+        padding: 0.16rem 0.52rem;
+        border-radius: 7px;
+        border: 1px solid rgba(229, 160, 41, 0.35);
+        background: rgba(229, 160, 41, 0.09);
+        color: #fde68a;
+        cursor: pointer;
+        transition: all 0.15s ease;
+        display: inline-flex;
+        align-items: center;
+        gap: 0.3rem;
+        white-space: nowrap;
+    }
+
+    .imap-collapse-all-btn:hover {
+        background: rgba(229, 160, 41, 0.22);
+        border-color: #e5a029;
+        color: #fff;
+    }
+
     @media (max-width: 991.98px) {
         .imap-sidebar {
             position: absolute;
@@ -1029,214 +1141,255 @@
 <div class="imap-shell">
     {{-- ── SIDEBAR KIRI ─────────────────────────────────────────────────── --}}
     <aside id="imapSidebar" class="imap-sidebar">
-        <div class="imap-sidebar-header">
-            <div class="d-flex align-items-center justify-content-between mb-2">
-                <div class="d-flex align-items-center gap-2">
-                    <i class="bi bi-compass-fill text-warning fs-5"></i>
-                    <div>
-                        <div class="fw-bold text-light" style="font-size: 0.9rem; line-height: 1.15;">Peta Interaktif</div>
-                        <div class="text-secondary" style="font-size: 0.68rem;">HoYoLAB Official v2 • Fokus Eksplorasi</div>
-                    </div>
-                </div>
-                <button type="button" class="btn btn-sm btn-outline-secondary d-lg-none" id="btnCloseSidebarMobile" title="Tutup Sidebar">
-                    <i class="bi bi-x-lg"></i>
-                </button>
-            </div>
-
-            {{-- Selector Akun Game --}}
-            <div class="mb-2">
-                <label class="form-label text-secondary mb-1" style="font-size: 0.69rem;">
-                    <i class="bi bi-person-badge me-1 text-warning"></i>Akun Game (Penyimpanan Progres &amp; Filter)
-                </label>
-                @if($accounts->isNotEmpty())
-                    <select id="accountSelector" class="form-select form-select-sm imap-select">
-                        @foreach($accounts as $acc)
-                            <option value="{{ $acc->id }}" {{ $activeAccount && $activeAccount->id === $acc->id ? 'selected' : '' }}>
-                                {{ $acc->nickname ?: 'UID ' . $acc->uid }} ({{ $acc->uid }})
-                            </option>
-                        @endforeach
-                    </select>
-                @else
-                    <div class="alert alert-warning py-1 px-2 mb-0 d-flex align-items-center justify-content-between" style="font-size: 0.74rem;">
-                        <span>Belum ada Akun Game.</span>
-                        <a href="{{ route('game-accounts.index') }}" class="btn btn-xs btn-warning py-0 px-2 fw-semibold" style="font-size: 0.7rem;">Tambah</a>
-                    </div>
-                @endif
-            </div>
-
-            {{-- Selector Peta + Tombol Sync --}}
-            <div class="d-flex gap-1 align-items-end mb-2">
-                <div class="flex-grow-1">
-                    <label class="form-label text-secondary mb-1" style="font-size: 0.69rem;">
-                        <i class="bi bi-globe-asia-australia me-1 text-info"></i>Peta Utama
-                    </label>
-                    <select id="mapSelector" class="form-select form-select-sm imap-select">
-                        @foreach($supportedMaps as $mId => $mLabel)
-                            @php
-                                $syncedRegion = $regions->firstWhere('hoyolab_map_id', $mId);
-                            @endphp
-                            <option value="{{ $mId }}"
-                                    data-synced="{{ $syncedRegion ? '1' : '0' }}"
-                                    {{ $activeRegion && $activeRegion->hoyolab_map_id === $mId ? 'selected' : '' }}>
-                                {{ $syncedRegion ? $syncedRegion->name : $mLabel . ' (Belum di-Sync)' }}
-                            </option>
-                        @endforeach
-                    </select>
-                </div>
-                <button type="button" id="btnSyncMap" class="btn btn-sm btn-warning fw-semibold px-2" style="height: 31px;" title="Sync / Update data terbaru dari HoYoLAB">
-                    <i class="bi bi-arrow-repeat"></i>
-                </button>
-            </div>
-
-            {{-- Selector Wilayah Teyvat (Mondstadt, Liyue, Inazuma, Sumeru, Fontaine, Natlan, Nod-Krai, Snezhnaya) --}}
-            @if(!empty($areasList) && count($areasList) > 1)
-                <div class="mb-2">
-                    <label class="form-label text-secondary mb-1 d-flex justify-content-between align-items-center" style="font-size: 0.69rem;">
-                        <span><i class="bi bi-signpost-split-fill me-1 text-warning"></i>Pilih Wilayah</span>
-                        @if($activeArea)
-                            <span class="text-warning fw-semibold">{{ $activeArea['name'] }}</span>
-                        @else
-                            <span class="text-info">Semua Wilayah</span>
-                        @endif
-                    </label>
-                    <select id="areaSelector" class="form-select form-select-sm imap-select">
-                        <option value="0" {{ $selectedAreaId === null ? 'selected' : '' }}>Semua Wilayah ({{ $activeRegion?->name_en ?? 'Teyvat' }})</option>
-                        @foreach($areasList as $area)
-                            <option value="{{ $area['area_id'] }}" {{ $selectedAreaId === (int) $area['area_id'] ? 'selected' : '' }}>
-                                {{ $area['name'] }}
-                            </option>
-                        @endforeach
-                    </select>
-                    <div class="imap-area-pills">
-                        <button type="button"
-                                class="imap-area-pill {{ $selectedAreaId === null ? 'active' : '' }}"
-                                data-pick-area="0">Semua</button>
-                        @foreach($areasList as $area)
-                            <button type="button"
-                                    class="imap-area-pill {{ $selectedAreaId === (int) $area['area_id'] ? 'active' : '' }}"
-                                    data-pick-area="{{ $area['area_id'] }}">{{ $area['name'] }}</button>
-                        @endforeach
-                    </div>
-                </div>
-            @endif
-
-            {{-- Progress Bar Eksplorasi --}}
-            @if($activeRegion)
-                @php
-                    $expPct = $totalExpMarkers > 0 ? round(($totalExpFound / $totalExpMarkers) * 100, 1) : 0;
-                @endphp
-                <div class="p-2 rounded-3 mb-2" style="background: rgba(229, 160, 41, 0.08); border: 1px solid rgba(229, 160, 41, 0.22);">
-                    <div class="d-flex justify-content-between align-items-center mb-1" style="font-size: 0.72rem;">
-                        <span class="text-warning fw-semibold">
-                            <i class="bi bi-trophy-fill me-1"></i>Eksplorasi{{ $activeArea ? ' — ' . $activeArea['name'] : '' }}
-                        </span>
-                        <span class="text-light fw-bold" id="expSummaryText">{{ number_format($totalExpFound) }} / {{ number_format($totalExpMarkers) }} ({{ $expPct }}%)</span>
-                    </div>
-                    <div class="progress" style="height: 6px; background: rgba(255,255,255,0.1);">
-                        <div id="expProgressBar" class="progress-bar bg-warning" role="progressbar" style="width: {{ $expPct }}%"></div>
-                    </div>
-
-                    {{-- Estimasi Sisa Mora & Primogem (Real-Time sesuai Wilayah Aktif) --}}
-                    <div class="mt-2 pt-2 border-top border-warning border-opacity-25">
-                        <div class="d-flex justify-content-between align-items-center gap-1" style="font-size: 0.71rem;">
-                            <div class="d-flex align-items-center gap-2 flex-wrap">
-                                <span class="text-warning" title="Estimasi sisa Mora dari Chest & Peti Mora yang belum diambil">
-                                    <i class="bi bi-coin me-1"></i><strong id="estMoraText">~0</strong> <span class="text-secondary">Mora</span>
-                                </span>
-                                <span class="text-info" title="Estimasi sisa Primogem dari Peti Harta Karun yang belum diambil">
-                                    <i class="bi bi-stars me-1"></i><strong id="estPrimoText">~0</strong> <span class="text-secondary">Primo</span>
-                                </span>
-                            </div>
-                            <button type="button" id="btnToggleRewardDetail" class="btn btn-link btn-sm text-secondary p-0 text-decoration-none" style="font-size: 0.68rem;">
-                                Rincian <i class="bi bi-chevron-down" id="rewardDetailChevron"></i>
-                            </button>
-                        </div>
-                        <div id="rewardDetailBox" class="mt-1 pt-1 border-top border-secondary border-opacity-25 text-secondary" style="font-size: 0.68rem; display: none; line-height: 1.5;">
-                            <div class="d-flex justify-content-between">
-                                <span>Peti Harta Karun (<span id="estChestRemain">0</span> sisa):</span>
-                                <span class="text-light" id="estChestMora">~0 Mora</span>
-                            </div>
-                            <div class="d-flex justify-content-between">
-                                <span>Peti Mora (<span id="estMoraBoxRemain">0</span> sisa):</span>
-                                <span class="text-light" id="estMoraBoxMora">~0 Mora</span>
-                            </div>
-                            <div class="d-flex justify-content-between">
-                                <span>Rentang Total Mora:</span>
-                                <span class="text-warning" id="estMoraRange">0 – 0</span>
-                            </div>
-                        </div>
-                    </div>
-                </div>
-            @endif
-
-            {{-- Tab Mode & Search --}}
-            <div class="d-flex gap-1 mb-2">
-                <button type="button" class="imap-tab-btn active flex-fill" data-mode="exploration">
-                    <i class="bi bi-gem me-1"></i>Eksplorasi
-                </button>
-                <button type="button" class="imap-tab-btn flex-fill" data-mode="all">
-                    <i class="bi bi-grid me-1"></i>Semua
-                </button>
-            </div>
-
-            <div class="input-group input-group-sm mb-2">
-                <span class="input-group-text bg-dark border-secondary text-secondary"><i class="bi bi-search"></i></span>
-                <input type="text" id="categorySearch" class="form-control imap-select" placeholder="Cari Oculus, Chest, Puzzle, Seelie...">
-            </div>
-
-            {{-- Filter Ketinggian / Lapisan --}}
-            <div class="imap-alt-group" role="group" aria-label="Filter lapisan ketinggian">
-                <button type="button" class="imap-alt-btn active" data-altitude="all" title="Tampilkan semua marker (permukaan &amp; bawah tanah)">
-                    <i class="bi bi-layers me-1"></i>Semua
-                </button>
-                <button type="button" class="imap-alt-btn" data-altitude="surface" title="Hanya marker di permukaan">
-                    <i class="bi bi-sun me-1"></i>Permukaan
-                </button>
-                <button type="button" class="imap-alt-btn" data-altitude="underground" title="Hanya marker bawah tanah / bawah air / berlapis">
-                    <i class="bi bi-arrow-down-circle me-1"></i>Berlapis
-                </button>
-            </div>
-
-            {{-- Quick Toggles --}}
-            <div class="d-flex flex-wrap align-items-center justify-content-between gap-2" style="font-size: 0.72rem;">
-                <div class="form-check form-switch mb-0">
-                    <input class="form-check-input" type="checkbox" id="toggleHideFound">
-                    <label class="form-check-label text-light" for="toggleHideFound">Sembunyikan Ditemukan</label>
-                </div>
-                <div class="form-check form-switch mb-0">
-                    <input class="form-check-input" type="checkbox" id="toggleAnchors" checked>
-                    <label class="form-check-label text-light" for="toggleAnchors">Nama Wilayah</label>
-                </div>
-                <div class="form-check form-switch mb-0">
-                    <input class="form-check-input" type="checkbox" id="toggleLayerBadges" checked>
-                    <label class="form-check-label text-light" for="toggleLayerBadges">Ikon Area Berlapis</label>
+        {{-- Sticky Compact Header --}}
+        <div class="imap-sidebar-topbar">
+            <div class="d-flex align-items-center gap-2 text-truncate">
+                <i class="bi bi-compass-fill text-warning fs-5 flex-shrink-0"></i>
+                <div class="text-truncate">
+                    <div class="fw-bold text-light text-truncate" style="font-size: 0.9rem; line-height: 1.15;">Peta Interaktif</div>
+                    <div class="text-secondary text-truncate" style="font-size: 0.67rem;">HoYoLAB Official v2 • Fokus Eksplorasi</div>
                 </div>
             </div>
-
-            {{-- Footer Filter: Counter + Pilih Semua + Simpan Filter + Bersihkan --}}
-            <div class="d-flex flex-wrap justify-content-between align-items-center mt-2 pt-2 border-top border-secondary border-opacity-25 gap-1" style="font-size: 0.72rem;">
-                <span class="text-secondary">
-                    Aktif: <strong id="activeFilterCount" class="text-warning">0</strong>
-                    <span id="savePrefBadge" class="ms-1 text-success" style="font-size: 0.67rem; display: none;">• Tersimpan ✓</span>
-                </span>
-                <div class="d-flex align-items-center gap-2">
-                    <button type="button" id="btnSelectAllFilters" class="btn btn-outline-info btn-sm py-0 px-2" style="font-size: 0.69rem;" title="Pilih semua kategori filter yang sedang tampil">
-                        <i class="bi bi-check2-all me-1"></i>Pilih Semua
-                    </button>
-                    @if($activeAccount && $activeRegion)
-                        <button type="button" id="btnSaveFilters" class="btn btn-outline-warning btn-sm py-0 px-2" style="font-size: 0.69rem;" title="Simpan filter & wilayah ke akun agar otomatis aktif saat dibuka lagi">
-                            <i class="bi bi-bookmark-check-fill me-1"></i>Simpan
-                        </button>
-                    @endif
-                    <button type="button" id="btnClearFilters" class="btn btn-link btn-sm text-danger p-0 text-decoration-none" style="font-size: 0.71rem;">
-                        <i class="bi bi-trash3 me-1"></i>Bersihkan
-                    </button>
-                </div>
-            </div>
+            <button type="button" class="btn btn-sm btn-outline-secondary d-lg-none" id="btnCloseSidebarMobile" title="Tutup Sidebar">
+                <i class="bi bi-x-lg"></i>
+            </button>
         </div>
 
-        {{-- Daftar Kategori --}}
-        <div class="imap-sidebar-body" id="categoryTreeContainer">
+        {{-- Scrollable Body: Section 1 + Section 2 + Daftar Grup Kategori --}}
+        <div class="imap-sidebar-body">
+            @php
+                $sec1Parts = [];
+                if ($activeAccount) {
+                    $sec1Parts[] = $activeAccount->nickname ?: ('UID ' . $activeAccount->uid);
+                }
+                if ($activeArea) {
+                    $sec1Parts[] = $activeArea['name'];
+                } elseif ($activeRegion) {
+                    $sec1Parts[] = $activeRegion->name_en ?: $activeRegion->name;
+                }
+                $sec1Summary = !empty($sec1Parts) ? implode(' • ', $sec1Parts) : 'Belum diatur';
+                $expPct = ($activeRegion && $totalExpMarkers > 0) ? round(($totalExpFound / $totalExpMarkers) * 100, 1) : 0;
+            @endphp
+
+            {{-- ── SECTION 1: Akun Game, Peta Utama, & Pilih Wilayah ────────── --}}
+            <section class="imap-section-card {{ $activeRegion ? 'is-collapsed' : '' }}" id="sidebarSection1" data-collapsible-section="setup">
+                <button type="button" class="imap-section-header" data-toggle-section="setup" aria-expanded="{{ $activeRegion ? 'false' : 'true' }}">
+                    <span class="imap-section-title">
+                        <i class="bi bi-sliders2 text-warning"></i>
+                        <span>1. Akun, Peta &amp; Wilayah</span>
+                    </span>
+                    <span class="d-flex align-items-center gap-1 min-w-0">
+                        <span class="imap-section-summary" title="{{ $sec1Summary }}">{{ $sec1Summary }}</span>
+                        <i class="bi bi-chevron-down imap-section-chevron"></i>
+                    </span>
+                </button>
+                <div class="imap-section-body">
+                    {{-- Selector Akun Game --}}
+                    <div class="mb-2">
+                        <label class="form-label text-secondary mb-1" style="font-size: 0.69rem;">
+                            <i class="bi bi-person-badge me-1 text-warning"></i>Akun Game (Penyimpanan Progres &amp; Filter)
+                        </label>
+                        @if($accounts->isNotEmpty())
+                            <select id="accountSelector" class="form-select form-select-sm imap-select">
+                                @foreach($accounts as $acc)
+                                    <option value="{{ $acc->id }}" {{ $activeAccount && $activeAccount->id === $acc->id ? 'selected' : '' }}>
+                                        {{ $acc->nickname ?: 'UID ' . $acc->uid }} ({{ $acc->uid }})
+                                    </option>
+                                @endforeach
+                            </select>
+                        @else
+                            <div class="alert alert-warning py-1 px-2 mb-0 d-flex align-items-center justify-content-between" style="font-size: 0.74rem;">
+                                <span>Belum ada Akun Game.</span>
+                                <a href="{{ route('game-accounts.index') }}" class="btn btn-xs btn-warning py-0 px-2 fw-semibold" style="font-size: 0.7rem;">Tambah</a>
+                            </div>
+                        @endif
+                    </div>
+
+                    {{-- Selector Peta + Tombol Sync --}}
+                    <div class="d-flex gap-1 align-items-end {{ (!empty($areasList) && count($areasList) > 1) ? 'mb-2' : '' }}">
+                        <div class="flex-grow-1">
+                            <label class="form-label text-secondary mb-1" style="font-size: 0.69rem;">
+                                <i class="bi bi-globe-asia-australia me-1 text-info"></i>Peta Utama
+                            </label>
+                            <select id="mapSelector" class="form-select form-select-sm imap-select">
+                                @foreach($supportedMaps as $mId => $mLabel)
+                                    @php
+                                        $syncedRegion = $regions->firstWhere('hoyolab_map_id', $mId);
+                                    @endphp
+                                    <option value="{{ $mId }}"
+                                            data-synced="{{ $syncedRegion ? '1' : '0' }}"
+                                            {{ $activeRegion && $activeRegion->hoyolab_map_id === $mId ? 'selected' : '' }}>
+                                        {{ $syncedRegion ? $syncedRegion->name : $mLabel . ' (Belum di-Sync)' }}
+                                    </option>
+                                @endforeach
+                            </select>
+                        </div>
+                        <button type="button" id="btnSyncMap" class="btn btn-sm btn-warning fw-semibold px-2" style="height: 31px;" title="Sync / Update data terbaru dari HoYoLAB">
+                            <i class="bi bi-arrow-repeat"></i>
+                        </button>
+                    </div>
+
+                    {{-- Selector Wilayah Teyvat (Mondstadt, Liyue, Inazuma, Sumeru, Fontaine, Natlan, Nod-Krai, Snezhnaya) --}}
+                    @if(!empty($areasList) && count($areasList) > 1)
+                        <div>
+                            <label class="form-label text-secondary mb-1 d-flex justify-content-between align-items-center" style="font-size: 0.69rem;">
+                                <span><i class="bi bi-signpost-split-fill me-1 text-warning"></i>Pilih Wilayah</span>
+                                @if($activeArea)
+                                    <span class="text-warning fw-semibold">{{ $activeArea['name'] }}</span>
+                                @else
+                                    <span class="text-info">Semua Wilayah</span>
+                                @endif
+                            </label>
+                            <select id="areaSelector" class="form-select form-select-sm imap-select">
+                                <option value="0" {{ $selectedAreaId === null ? 'selected' : '' }}>Semua Wilayah ({{ $activeRegion?->name_en ?? 'Teyvat' }})</option>
+                                @foreach($areasList as $area)
+                                    <option value="{{ $area['area_id'] }}" {{ $selectedAreaId === (int) $area['area_id'] ? 'selected' : '' }}>
+                                        {{ $area['name'] }}
+                                    </option>
+                                @endforeach
+                            </select>
+                            <div class="imap-area-pills">
+                                <button type="button"
+                                        class="imap-area-pill {{ $selectedAreaId === null ? 'active' : '' }}"
+                                        data-pick-area="0">Semua</button>
+                                @foreach($areasList as $area)
+                                    <button type="button"
+                                            class="imap-area-pill {{ $selectedAreaId === (int) $area['area_id'] ? 'active' : '' }}"
+                                            data-pick-area="{{ $area['area_id'] }}">{{ $area['name'] }}</button>
+                                @endforeach
+                            </div>
+                        </div>
+                    @endif
+                </div>
+            </section>
+
+            {{-- ── SECTION 2: Progres Eksplorasi, Pencarian, & Filter ───────── --}}
+            <section class="imap-section-card" id="sidebarSection2" data-collapsible-section="filters">
+                <button type="button" class="imap-section-header" data-toggle-section="filters" aria-expanded="true">
+                    <span class="imap-section-title">
+                        <i class="bi bi-funnel-fill text-info"></i>
+                        <span>2. Progres &amp; Filter</span>
+                    </span>
+                    <span class="d-flex align-items-center gap-1 min-w-0">
+                        <span class="imap-section-summary" id="sec2SummaryBadge">{{ $expPct }}% • 0 aktif</span>
+                        <i class="bi bi-chevron-down imap-section-chevron"></i>
+                    </span>
+                </button>
+                <div class="imap-section-body">
+                    {{-- Progress Bar Eksplorasi --}}
+                    @if($activeRegion)
+                        <div class="p-2 rounded-3 mb-2" style="background: rgba(229, 160, 41, 0.08); border: 1px solid rgba(229, 160, 41, 0.22);">
+                            <div class="d-flex justify-content-between align-items-center mb-1" style="font-size: 0.72rem;">
+                                <span class="text-warning fw-semibold">
+                                    <i class="bi bi-trophy-fill me-1"></i>Eksplorasi{{ $activeArea ? ' — ' . $activeArea['name'] : '' }}
+                                </span>
+                                <span class="text-light fw-bold" id="expSummaryText">{{ number_format($totalExpFound) }} / {{ number_format($totalExpMarkers) }} ({{ $expPct }}%)</span>
+                            </div>
+                            <div class="progress" style="height: 6px; background: rgba(255,255,255,0.1);">
+                                <div id="expProgressBar" class="progress-bar bg-warning" role="progressbar" style="width: {{ $expPct }}%"></div>
+                            </div>
+
+                            {{-- Estimasi Sisa Mora & Primogem (Real-Time sesuai Wilayah Aktif) --}}
+                            <div class="mt-2 pt-2 border-top border-warning border-opacity-25">
+                                <div class="d-flex justify-content-between align-items-center gap-1" style="font-size: 0.71rem;">
+                                    <div class="d-flex align-items-center gap-2 flex-wrap">
+                                        <span class="text-warning" title="Estimasi sisa Mora dari Chest & Peti Mora yang belum diambil">
+                                            <i class="bi bi-coin me-1"></i><strong id="estMoraText">~0</strong> <span class="text-secondary">Mora</span>
+                                        </span>
+                                        <span class="text-info" title="Estimasi sisa Primogem dari Peti Harta Karun yang belum diambil">
+                                            <i class="bi bi-stars me-1"></i><strong id="estPrimoText">~0</strong> <span class="text-secondary">Primo</span>
+                                        </span>
+                                    </div>
+                                    <button type="button" id="btnToggleRewardDetail" class="btn btn-link btn-sm text-secondary p-0 text-decoration-none" style="font-size: 0.68rem;">
+                                        Rincian <i class="bi bi-chevron-down" id="rewardDetailChevron"></i>
+                                    </button>
+                                </div>
+                                <div id="rewardDetailBox" class="mt-1 pt-1 border-top border-secondary border-opacity-25 text-secondary" style="font-size: 0.68rem; display: none; line-height: 1.5;">
+                                    <div class="d-flex justify-content-between">
+                                        <span>Peti Harta Karun (<span id="estChestRemain">0</span> sisa):</span>
+                                        <span class="text-light" id="estChestMora">~0 Mora</span>
+                                    </div>
+                                    <div class="d-flex justify-content-between">
+                                        <span>Peti Mora (<span id="estMoraBoxRemain">0</span> sisa):</span>
+                                        <span class="text-light" id="estMoraBoxMora">~0 Mora</span>
+                                    </div>
+                                    <div class="d-flex justify-content-between">
+                                        <span>Rentang Total Mora:</span>
+                                        <span class="text-warning" id="estMoraRange">0 – 0</span>
+                                    </div>
+                                </div>
+                            </div>
+                        </div>
+                    @endif
+
+                    {{-- Tab Mode & Search --}}
+                    <div class="d-flex gap-1 mb-2">
+                        <button type="button" class="imap-tab-btn active flex-fill" data-mode="exploration">
+                            <i class="bi bi-gem me-1"></i>Eksplorasi
+                        </button>
+                        <button type="button" class="imap-tab-btn flex-fill" data-mode="all">
+                            <i class="bi bi-grid me-1"></i>Semua
+                        </button>
+                    </div>
+
+                    <div class="input-group input-group-sm mb-2">
+                        <span class="input-group-text bg-dark border-secondary text-secondary"><i class="bi bi-search"></i></span>
+                        <input type="text" id="categorySearch" class="form-control imap-select" placeholder="Cari Oculus, Chest, Puzzle, Seelie...">
+                    </div>
+
+                    {{-- Filter Ketinggian / Lapisan --}}
+                    <div class="imap-alt-group" role="group" aria-label="Filter lapisan ketinggian">
+                        <button type="button" class="imap-alt-btn active" data-altitude="all" title="Tampilkan semua marker (permukaan &amp; bawah tanah)">
+                            <i class="bi bi-layers me-1"></i>Semua
+                        </button>
+                        <button type="button" class="imap-alt-btn" data-altitude="surface" title="Hanya marker di permukaan">
+                            <i class="bi bi-sun me-1"></i>Permukaan
+                        </button>
+                        <button type="button" class="imap-alt-btn" data-altitude="underground" title="Hanya marker bawah tanah / bawah air / berlapis">
+                            <i class="bi bi-arrow-down-circle me-1"></i>Berlapis
+                        </button>
+                    </div>
+
+                    {{-- Quick Toggles --}}
+                    <div class="d-flex flex-wrap align-items-center justify-content-between gap-2" style="font-size: 0.72rem;">
+                        <div class="form-check form-switch mb-0">
+                            <input class="form-check-input" type="checkbox" id="toggleHideFound">
+                            <label class="form-check-label text-light" for="toggleHideFound">Sembunyikan Ditemukan</label>
+                        </div>
+                        <div class="form-check form-switch mb-0">
+                            <input class="form-check-input" type="checkbox" id="toggleAnchors" checked>
+                            <label class="form-check-label text-light" for="toggleAnchors">Nama Wilayah</label>
+                        </div>
+                        <div class="form-check form-switch mb-0">
+                            <input class="form-check-input" type="checkbox" id="toggleLayerBadges" checked>
+                            <label class="form-check-label text-light" for="toggleLayerBadges">Ikon Area Berlapis</label>
+                        </div>
+                    </div>
+
+                    {{-- Footer Filter: Counter + Pilih Semua + Simpan Filter + Bersihkan --}}
+                    <div class="d-flex flex-wrap justify-content-between align-items-center mt-2 pt-2 border-top border-secondary border-opacity-25 gap-1" style="font-size: 0.72rem;">
+                        <span class="text-secondary">
+                            Aktif: <strong id="activeFilterCount" class="text-warning">0</strong>
+                            <span id="savePrefBadge" class="ms-1 text-success" style="font-size: 0.67rem; display: none;">• Tersimpan ✓</span>
+                        </span>
+                        <div class="d-flex align-items-center gap-2">
+                            <button type="button" id="btnSelectAllFilters" class="btn btn-outline-info btn-sm py-0 px-2" style="font-size: 0.69rem;" title="Pilih semua kategori filter yang sedang tampil">
+                                <i class="bi bi-check2-all me-1"></i>Pilih Semua
+                            </button>
+                            @if($activeAccount && $activeRegion)
+                                <button type="button" id="btnSaveFilters" class="btn btn-outline-warning btn-sm py-0 px-2" style="font-size: 0.69rem;" title="Simpan filter & wilayah ke akun agar otomatis aktif saat dibuka lagi">
+                                    <i class="bi bi-bookmark-check-fill me-1"></i>Simpan
+                                </button>
+                            @endif
+                            <button type="button" id="btnClearFilters" class="btn btn-link btn-sm text-danger p-0 text-decoration-none" style="font-size: 0.71rem;">
+                                <i class="bi bi-trash3 me-1"></i>Bersihkan
+                            </button>
+                        </div>
+                    </div>
+                </div>
+            </section>
+
+            {{-- ── DAFTAR GRUP KATEGORI + COLLAPSE ALL ──────────────────────── --}}
             @if(!$activeRegion)
                 <div class="text-center py-4 px-2">
                     <i class="bi bi-cloud-download text-warning" style="font-size: 2.2rem;"></i>
@@ -1247,6 +1400,18 @@
                     </button>
                 </div>
             @else
+                <div class="imap-groups-toolbar">
+                    <span class="text-secondary fw-semibold" style="font-size: 0.73rem;">
+                        <i class="bi bi-collection-fill text-warning me-1"></i>Grup Kategori
+                        <span class="text-light ms-1" id="visibleGroupCountBadge">({{ count($categoryTree) }})</span>
+                    </span>
+                    <button type="button" class="imap-collapse-all-btn" id="btnToggleCollapseAllGroups" title="Tutup / buka semua grup kategori sekaligus">
+                        <i class="bi bi-arrows-collapse" id="collapseAllGroupsIcon"></i>
+                        <span id="collapseAllGroupsLabel">Collapse All</span>
+                    </button>
+                </div>
+
+                <div id="categoryTreeContainer">
                 @foreach($categoryTree as $group)
                     <div class="imap-cat-group"
                          data-group-exploration="{{ $group['is_exploration'] ? '1' : '0' }}"
@@ -1321,6 +1486,7 @@
                         </div>
                     </div>
                 @endforeach
+                </div>
             @endif
         </div>
     </aside>
@@ -1657,6 +1823,7 @@
         } catch (_) {}
 
         if (activeCountEl) activeCountEl.textContent = String(activeLabels.size);
+        syncSection2SummaryBadge();
 
         if (!CONFIG.activeAccountId || !CONFIG.activeRegion) return;
 
@@ -2096,6 +2263,15 @@
         }
     }
 
+    function syncSection2SummaryBadge() {
+        const badgeEl = document.getElementById('sec2SummaryBadge');
+        if (!badgeEl) return;
+        const pct = CONFIG.totalExpMarkers > 0
+            ? ((CONFIG.totalExpFound / CONFIG.totalExpMarkers) * 100).toFixed(1)
+            : '0';
+        badgeEl.textContent = `${pct}% • ${activeLabels.size} aktif`;
+    }
+
     function syncExplorationProgressBar() {
         const pct = CONFIG.totalExpMarkers > 0
             ? ((CONFIG.totalExpFound / CONFIG.totalExpMarkers) * 100).toFixed(1)
@@ -2108,6 +2284,7 @@
         if (barEl) {
             barEl.style.width = `${pct}%`;
         }
+        syncSection2SummaryBadge();
         syncRewardEstimates();
     }
 
@@ -2259,21 +2436,110 @@
         });
     }
 
-    // Accordion collapse
+    // ── Collapsible Sidebar Sections (Section 1: Akun/Peta/Wilayah, Section 2: Progres/Filter) ──
+    function setSidebarSectionCollapsed(secKey, collapsed, persist = true) {
+        const card = document.querySelector(`[data-collapsible-section="${secKey}"]`);
+        const btn = document.querySelector(`[data-toggle-section="${secKey}"]`);
+        if (!card) return;
+        card.classList.toggle('is-collapsed', collapsed);
+        if (btn) btn.setAttribute('aria-expanded', collapsed ? 'false' : 'true');
+        if (persist) {
+            try {
+                localStorage.setItem(`genshin_imap_sec_${secKey}`, collapsed ? '1' : '0');
+            } catch (_) {}
+        }
+    }
+
+    document.querySelectorAll('[data-toggle-section]').forEach((btn) => {
+        const secKey = btn.dataset.toggleSection;
+        // Pulihkan state tersimpan dari localStorage (jika ada)
+        try {
+            const saved = localStorage.getItem(`genshin_imap_sec_${secKey}`);
+            if (saved === '1' || saved === '0') {
+                // Jika peta belum pernah di-sync, paksa Section 1 terbuka agar user bisa klik Sync
+                if (!(secKey === 'setup' && !CONFIG.activeRegion)) {
+                    setSidebarSectionCollapsed(secKey, saved === '1', false);
+                }
+            }
+        } catch (_) {}
+
+        btn.addEventListener('click', () => {
+            const card = document.querySelector(`[data-collapsible-section="${secKey}"]`);
+            if (!card) return;
+            const willCollapse = !card.classList.contains('is-collapsed');
+            setSidebarSectionCollapsed(secKey, willCollapse, true);
+        });
+    });
+
+    // ── Accordion Grup Kategori & Tombol Collapse All / Expand All ─────────
+    const btnCollapseAllGroupsEl = document.getElementById('btnToggleCollapseAllGroups');
+    const collapseAllIconEl      = document.getElementById('collapseAllGroupsIcon');
+    const collapseAllLabelEl     = document.getElementById('collapseAllGroupsLabel');
+    const visibleGroupCountEl    = document.getElementById('visibleGroupCountBadge');
+
+    function setCategoryGroupCollapsed(groupEl, collapsed) {
+        const gid = groupEl?.dataset?.groupId;
+        if (!gid) return;
+        const body = document.querySelector(`[data-group-body="${gid}"]`);
+        const icon = groupEl.querySelector('.group-chevron');
+        if (!body) return;
+        body.style.display = collapsed ? 'none' : '';
+        if (icon) {
+            icon.className = collapsed
+                ? 'bi bi-chevron-right small text-secondary group-chevron'
+                : 'bi bi-chevron-down small text-warning group-chevron';
+        }
+    }
+
+    function syncCollapseAllGroupsButton() {
+        const visibleGroups = Array.from(document.querySelectorAll('.imap-cat-group'))
+            .filter((el) => el.style.display !== 'none');
+
+        if (visibleGroupCountEl) {
+            visibleGroupCountEl.textContent = `(${visibleGroups.length})`;
+        }
+
+        if (!btnCollapseAllGroupsEl) return;
+
+        const hasAnyOpen = visibleGroups.some((el) => {
+            const body = document.querySelector(`[data-group-body="${el.dataset.groupId}"]`);
+            return body && body.style.display !== 'none';
+        });
+
+        if (collapseAllIconEl) {
+            collapseAllIconEl.className = hasAnyOpen ? 'bi bi-arrows-collapse' : 'bi bi-arrows-expand';
+        }
+        if (collapseAllLabelEl) {
+            collapseAllLabelEl.textContent = hasAnyOpen ? 'Collapse All' : 'Expand All';
+        }
+        btnCollapseAllGroupsEl.title = hasAnyOpen
+            ? 'Tutup semua grup kategori sekaligus'
+            : 'Buka semua grup kategori sekaligus';
+    }
+
     document.querySelectorAll('.imap-cat-group-header').forEach((hdr) => {
         hdr.addEventListener('click', () => {
             const gid = hdr.dataset.toggleGroup;
+            const groupEl = hdr.closest('.imap-cat-group');
             const body = document.querySelector(`[data-group-body="${gid}"]`);
-            const icon = hdr.querySelector('.group-chevron');
-            if (!body) return;
+            if (!body || !groupEl) return;
             const isHidden = body.style.display === 'none';
-            body.style.display = isHidden ? '' : 'none';
-            if (icon) {
-                icon.className = isHidden
-                    ? 'bi bi-chevron-down small text-warning group-chevron'
-                    : 'bi bi-chevron-right small text-secondary group-chevron';
-            }
+            setCategoryGroupCollapsed(groupEl, !isHidden);
+            syncCollapseAllGroupsButton();
         });
+    });
+
+    btnCollapseAllGroupsEl?.addEventListener('click', () => {
+        const visibleGroups = Array.from(document.querySelectorAll('.imap-cat-group'))
+            .filter((el) => el.style.display !== 'none');
+
+        const hasAnyOpen = visibleGroups.some((el) => {
+            const body = document.querySelector(`[data-group-body="${el.dataset.groupId}"]`);
+            return body && body.style.display !== 'none';
+        });
+
+        visibleGroups.forEach((el) => setCategoryGroupCollapsed(el, hasAnyOpen));
+        syncCollapseAllGroupsButton();
     });
 
     // Tab Eksplorasi vs Semua
@@ -2306,9 +2572,15 @@
             });
 
             groupEl.style.display = visibleChildren > 0 ? '' : 'none';
+
+            // Saat mengetik pencarian, otomatis buka grup yang cocok agar hasil langsung terlihat
+            if (q !== '' && visibleChildren > 0) {
+                setCategoryGroupCollapsed(groupEl, false);
+            }
         });
 
         updateGroupSelectStates();
+        syncCollapseAllGroupsButton();
     }
 
     document.querySelectorAll('[data-altitude]').forEach((btn) => {
@@ -2405,6 +2677,7 @@
             }
         });
         if (activeCountEl) activeCountEl.textContent = String(activeLabels.size);
+        syncSection2SummaryBadge();
     }
 
     // ── Inisialisasi Leaflet Map (WebP Tile Pyramid v2 + Fallback Slices) ──
