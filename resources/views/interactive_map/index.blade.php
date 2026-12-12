@@ -20,12 +20,6 @@
         overflow-x: hidden;
     }
 
-    .genshin-navbar {
-        flex-shrink: 0;
-        position: relative;
-        z-index: 1030;
-    }
-
     .imap-shell {
         display: flex;
         flex: 1 1 auto;
@@ -314,6 +308,51 @@
         display: flex;
         align-items: center;
         gap: 0.45rem;
+    }
+
+    .imap-dashboard-btn {
+        display: inline-flex;
+        align-items: center;
+        gap: 0.35rem;
+        background: rgba(15, 20, 35, 0.92);
+        border: 1px solid rgba(148, 163, 184, 0.42);
+        color: #f1f5f9;
+        border-radius: 10px;
+        padding: 0.4rem 0.68rem;
+        font-size: 0.82rem;
+        font-weight: 500;
+        text-decoration: none;
+        box-shadow: 0 4px 14px rgba(0, 0, 0, 0.45);
+        transition: all 0.16s ease;
+    }
+
+    .imap-dashboard-btn:hover {
+        background: rgba(30, 41, 59, 0.98);
+        border-color: rgba(229, 160, 41, 0.72);
+        color: #ffd700;
+    }
+
+    .imap-back-btn {
+        display: inline-flex;
+        align-items: center;
+        gap: 0.28rem;
+        padding: 0.28rem 0.55rem;
+        border-radius: 8px;
+        border: 1px solid rgba(229, 160, 41, 0.38);
+        background: rgba(229, 160, 41, 0.1);
+        color: #ffd700;
+        font-size: 0.73rem;
+        font-weight: 600;
+        text-decoration: none;
+        white-space: nowrap;
+        flex-shrink: 0;
+        transition: all 0.15s ease;
+    }
+
+    .imap-back-btn:hover {
+        background: rgba(229, 160, 41, 0.22);
+        border-color: rgba(255, 215, 0, 0.7);
+        color: #fff;
     }
 
     .imap-toggle-sidebar-btn {
@@ -1242,10 +1281,6 @@
     }
 
     @media (max-width: 991.98px) {
-        .genshin-navbar .navbar-collapse {
-            max-height: calc(var(--imap-vh, 100dvh) - 64px);
-            overflow-y: auto;
-        }
         .imap-sidebar {
             position: absolute;
             top: 0;
@@ -1279,6 +1314,7 @@
             right: 8px;
             gap: 0.32rem;
         }
+        .imap-dashboard-btn,
         .imap-toggle-sidebar-btn,
         .imap-layer-btn,
         .imap-multi-btn {
@@ -1354,23 +1390,27 @@
 @endpush
 
 @section('content')
-@include('layout.header')
-
 <div class="imap-shell">
     {{-- ── SIDEBAR KIRI ─────────────────────────────────────────────────── --}}
     <aside id="imapSidebar" class="imap-sidebar">
         {{-- Sticky Compact Header --}}
         <div class="imap-sidebar-topbar">
-            <div class="d-flex align-items-center gap-2 text-truncate">
+            <div class="d-flex align-items-center gap-2 text-truncate min-w-0">
                 <i class="bi bi-compass-fill text-warning fs-5 flex-shrink-0"></i>
                 <div class="text-truncate">
                     <div class="fw-bold text-light text-truncate" style="font-size: 0.9rem; line-height: 1.15;">Peta Interaktif</div>
                     <div class="text-secondary text-truncate" style="font-size: 0.67rem;">HoYoLAB Official v2 • Fokus Eksplorasi</div>
                 </div>
             </div>
-            <button type="button" class="btn btn-sm btn-outline-secondary d-lg-none" id="btnCloseSidebarMobile" title="Tutup Sidebar">
-                <i class="bi bi-x-lg"></i>
-            </button>
+            <div class="d-flex align-items-center gap-1 flex-shrink-0">
+                <a href="{{ route('inventory.dashboard') }}" class="imap-back-btn" id="btnBackToDashboardSidebar" title="Kembali ke Dashboard">
+                    <i class="bi bi-arrow-left"></i>
+                    <span>Dashboard</span>
+                </a>
+                <button type="button" class="btn btn-sm btn-outline-secondary d-lg-none" id="btnCloseSidebarMobile" title="Tutup Sidebar">
+                    <i class="bi bi-x-lg"></i>
+                </button>
+            </div>
         </div>
 
         {{-- Scrollable Body: Section 1 + Section 2 + Daftar Grup Kategori --}}
@@ -1734,6 +1774,10 @@
     {{-- ── CANVAS PETA LEAFLET ─────────────────────────────────────────── --}}
     <main class="imap-canvas-wrap" id="imapCanvasWrap">
         <div class="imap-top-controls flex-wrap">
+            <a href="{{ route('inventory.dashboard') }}" class="imap-dashboard-btn" id="btnBackToDashboard" title="Kembali ke Dashboard">
+                <i class="bi bi-arrow-left"></i>
+                <span class="d-none d-sm-inline">Dashboard</span>
+            </a>
             <button type="button" class="imap-toggle-sidebar-btn" id="btnToggleSidebar" title="Buka / Tutup Panel Filter">
                 <i class="bi bi-layout-sidebar-inset me-1"></i>Filter
             </button>
@@ -4944,11 +4988,6 @@
     window.addEventListener('orientationchange', () => setTimeout(syncViewportHeight, 150), { passive: true });
     if (window.visualViewport) {
         window.visualViewport.addEventListener('resize', syncViewportHeight, { passive: true });
-    }
-    const navbarCollapseEl = document.getElementById('navbarNav');
-    if (navbarCollapseEl) {
-        navbarCollapseEl.addEventListener('shown.bs.collapse', syncViewportHeight);
-        navbarCollapseEl.addEventListener('hidden.bs.collapse', syncViewportHeight);
     }
 
     // ── Boot ───────────────────────────────────────────────────────────────

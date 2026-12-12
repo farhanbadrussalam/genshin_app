@@ -312,6 +312,10 @@ class InteractiveMapLayeredExplorationTest extends TestCase
         $response->assertSee('viewport-fit=cover', false);
         $response->assertSee('imapCanvasWrap');
         $response->assertSee('safe-area-inset-bottom', false);
+        $response->assertDontSee('genshin-navbar');
+        $response->assertSee('btnBackToDashboard');
+        $response->assertSee('btnBackToDashboardSidebar');
+        $response->assertSee(route('inventory.dashboard'), false);
         $response->assertSee('Abdju Road');
     }
 
