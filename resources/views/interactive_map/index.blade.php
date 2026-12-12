@@ -5,15 +5,32 @@
 <link rel="stylesheet" href="https://unpkg.com/leaflet.markercluster@1.5.3/dist/MarkerCluster.css" crossorigin="" />
 <link rel="stylesheet" href="https://unpkg.com/leaflet.markercluster@1.5.3/dist/MarkerCluster.Default.css" crossorigin="" />
 <style>
+    html, body {
+        height: 100%;
+        height: 100dvh;
+        height: var(--imap-vh, 100dvh);
+        margin: 0;
+        overflow: hidden;
+    }
+
     body {
+        display: flex;
+        flex-direction: column;
         background-color: #0b0e17;
         overflow-x: hidden;
     }
 
+    .genshin-navbar {
+        flex-shrink: 0;
+        position: relative;
+        z-index: 1030;
+    }
+
     .imap-shell {
         display: flex;
-        height: calc(100vh - 58px);
-        min-height: 540px;
+        flex: 1 1 auto;
+        min-height: 0;
+        height: auto;
         position: relative;
         background: #0b0e17;
         overflow: hidden;
@@ -331,9 +348,9 @@
     .imap-multi-bar {
         position: absolute;
         left: 50%;
-        bottom: 18px;
+        bottom: calc(18px + env(safe-area-inset-bottom, 0px));
         transform: translateX(-50%);
-        z-index: 650;
+        z-index: 700;
         background: rgba(15, 22, 38, 0.96);
         border: 1px solid rgba(56, 189, 248, 0.55);
         border-radius: 14px;
@@ -342,13 +359,33 @@
         backdrop-filter: blur(8px);
         display: none;
         align-items: center;
+        justify-content: space-between;
         gap: 0.65rem;
         flex-wrap: wrap;
-        max-width: 94%;
+        max-width: calc(100% - 24px);
     }
 
     .imap-multi-bar.open {
         display: flex;
+    }
+
+    .imap-multi-bar-meta {
+        display: flex;
+        align-items: center;
+        justify-content: space-between;
+        gap: 0.5rem;
+    }
+
+    .imap-multi-bar-hint {
+        display: none;
+        font-size: 0.69rem;
+        color: #94a3b8;
+    }
+
+    .imap-multi-bar-actions {
+        display: flex;
+        align-items: center;
+        gap: 0.35rem;
     }
 
     .imap-pin.is-multi-selected {
@@ -1205,11 +1242,16 @@
     }
 
     @media (max-width: 991.98px) {
+        .genshin-navbar .navbar-collapse {
+            max-height: calc(var(--imap-vh, 100dvh) - 64px);
+            overflow-y: auto;
+        }
         .imap-sidebar {
             position: absolute;
             top: 0;
             bottom: 0;
             left: 0;
+            z-index: 950;
             box-shadow: 8px 0 28px rgba(0, 0, 0, 0.65);
         }
         .imap-sidebar.collapsed {
@@ -1218,7 +1260,7 @@
         }
         .imap-floor-dock {
             width: 260px;
-            bottom: 12px;
+            bottom: calc(12px + env(safe-area-inset-bottom, 0px));
             right: 10px;
         }
         .imap-entrance-panel {
@@ -1227,6 +1269,85 @@
             left: 10px;
             width: auto;
             max-height: 55vh;
+        }
+    }
+
+    @media (max-width: 767.98px) {
+        .imap-top-controls {
+            top: 8px;
+            left: 8px;
+            right: 8px;
+            gap: 0.32rem;
+        }
+        .imap-toggle-sidebar-btn,
+        .imap-layer-btn,
+        .imap-multi-btn {
+            padding: 0.34rem 0.55rem;
+            font-size: 0.75rem;
+            border-radius: 9px;
+        }
+        .imap-floating-status {
+            top: auto;
+            left: 52px;
+            right: 8px;
+            bottom: calc(10px + env(safe-area-inset-bottom, 0px));
+            font-size: 0.7rem;
+            padding: 0.3rem 0.55rem;
+            max-width: calc(100% - 60px);
+            white-space: nowrap;
+            overflow: hidden;
+            text-overflow: ellipsis;
+        }
+        .imap-floating-status span {
+            overflow: hidden;
+            text-overflow: ellipsis;
+        }
+        .leaflet-bottom.leaflet-left {
+            bottom: calc(6px + env(safe-area-inset-bottom, 0px)) !important;
+            transition: bottom 0.18s ease;
+        }
+
+        /* Multi Tandai Bar di HP: fixed ke viewport nyata + safe-area agar tidak pernah terpotong di bawah */
+        .imap-multi-bar {
+            position: fixed;
+            left: 10px;
+            right: 10px;
+            bottom: calc(12px + env(safe-area-inset-bottom, 0px));
+            transform: none;
+            width: auto;
+            max-width: none;
+            z-index: 900;
+            flex-direction: column;
+            align-items: stretch;
+            gap: 0.45rem;
+            padding: 0.55rem 0.7rem;
+            border-radius: 13px;
+        }
+        .imap-multi-bar-hint {
+            display: inline;
+        }
+        .imap-multi-bar-actions {
+            width: 100%;
+            gap: 0.38rem;
+        }
+        .imap-multi-bar-actions .btn {
+            min-height: 34px;
+            font-size: 0.75rem !important;
+            white-space: nowrap;
+        }
+        .imap-multi-bar-actions #btnMultiMarkDone {
+            flex: 1 1 auto;
+        }
+
+        /* Saat Multi Tandai aktif di HP, angkat kontrol zoom & dock lapisan agar tidak bertumpuk */
+        .imap-canvas-wrap.multi-select-active .leaflet-bottom.leaflet-left {
+            bottom: calc(104px + env(safe-area-inset-bottom, 0px)) !important;
+        }
+        .imap-canvas-wrap.multi-select-active .imap-floor-dock {
+            bottom: calc(108px + env(safe-area-inset-bottom, 0px));
+        }
+        .imap-canvas-wrap.multi-select-active .imap-floating-status {
+            display: none;
         }
     }
 </style>
@@ -1611,7 +1732,7 @@
     </aside>
 
     {{-- ── CANVAS PETA LEAFLET ─────────────────────────────────────────── --}}
-    <main class="imap-canvas-wrap">
+    <main class="imap-canvas-wrap" id="imapCanvasWrap">
         <div class="imap-top-controls flex-wrap">
             <button type="button" class="imap-toggle-sidebar-btn" id="btnToggleSidebar" title="Buka / Tutup Panel Filter">
                 <i class="bi bi-layout-sidebar-inset me-1"></i>Filter
@@ -1730,11 +1851,14 @@
         {{-- Floating Action Bar untuk Mode Multi Tandai --}}
         @if($activeAccount && $activeRegion)
             <div class="imap-multi-bar" id="multiSelectBar">
-                <div class="d-flex align-items-center gap-2 text-light" style="font-size: 0.8rem;">
-                    <i class="bi bi-ui-checks-grid text-info"></i>
-                    <span>Terpilih: <strong id="multiSelectedCount" class="text-info">0</strong> titik</span>
+                <div class="imap-multi-bar-meta">
+                    <div class="d-flex align-items-center gap-2 text-light" style="font-size: 0.8rem;">
+                        <i class="bi bi-ui-checks-grid text-info"></i>
+                        <span>Terpilih: <strong id="multiSelectedCount" class="text-info">0</strong> titik</span>
+                    </div>
+                    <span class="imap-multi-bar-hint">Ketuk pin untuk pilih</span>
                 </div>
-                <div class="d-flex align-items-center gap-1">
+                <div class="imap-multi-bar-actions">
                     <button type="button" id="btnMultiMarkDone" class="btn btn-success btn-sm fw-semibold py-1 px-2" style="font-size: 0.76rem;" disabled>
                         <i class="bi bi-check-circle-fill me-1"></i>Tandai Selesai
                     </button>
@@ -3156,12 +3280,18 @@
     }
 
     // ── Mode Multi Tandai (Floating Toolbar & Batch Update) ────────────────
+    const canvasWrapEl       = document.getElementById('imapCanvasWrap');
     const btnToggleMultiEl   = document.getElementById('btnToggleMultiSelect');
     const multiBarEl         = document.getElementById('multiSelectBar');
     const multiCountEl       = document.getElementById('multiSelectedCount');
     const btnMultiDoneEl     = document.getElementById('btnMultiMarkDone');
     const btnMultiUndoneEl   = document.getElementById('btnMultiMarkUndone');
     const btnMultiCancelEl   = document.getElementById('btnMultiCancel');
+
+    if (multiBarEl && typeof L !== 'undefined' && L.DomEvent) {
+        L.DomEvent.disableClickPropagation(multiBarEl);
+        L.DomEvent.disableScrollPropagation(multiBarEl);
+    }
 
     function updateMultiSelectUI() {
         const count = multiSelectedPoints.size;
@@ -3170,14 +3300,18 @@
         if (btnMultiUndoneEl) btnMultiUndoneEl.disabled = count === 0;
         if (btnToggleMultiEl) btnToggleMultiEl.classList.toggle('active', multiSelectMode);
         if (multiBarEl) multiBarEl.classList.toggle('open', multiSelectMode);
+        if (canvasWrapEl) canvasWrapEl.classList.toggle('multi-select-active', multiSelectMode);
     }
 
     function setMultiSelectMode(enabled) {
         multiSelectMode = Boolean(enabled);
         if (!multiSelectMode) {
             multiSelectedPoints.clear();
-        } else if (map) {
-            closeActiveMarkerPopup();
+        } else {
+            if (map) closeActiveMarkerPopup();
+            if (window.innerWidth <= 991.98 && sidebarEl && !sidebarEl.classList.contains('collapsed')) {
+                sidebarEl.classList.add('collapsed');
+            }
         }
         updateMultiSelectUI();
         renderVisibleMarkers();
@@ -4789,6 +4923,33 @@
     }
 
     document.getElementById('btnCloseEntrancePanel')?.addEventListener('click', closeAccessGuide);
+
+    // ── Sinkronisasi Tinggi Viewport Dinamis (HP: address bar / rotasi layar) ──
+    let vpResizeTimer = null;
+    function syncViewportHeight() {
+        const vv = window.visualViewport;
+        const useVV = vv && Math.abs((vv.scale || 1) - 1) < 0.05;
+        const vh = useVV ? vv.height : window.innerHeight;
+        if (vh && vh > 200) {
+            document.documentElement.style.setProperty('--imap-vh', `${Math.round(vh)}px`);
+        }
+        clearTimeout(vpResizeTimer);
+        vpResizeTimer = setTimeout(() => {
+            if (map) map.invalidateSize();
+        }, 120);
+    }
+
+    syncViewportHeight();
+    window.addEventListener('resize', syncViewportHeight, { passive: true });
+    window.addEventListener('orientationchange', () => setTimeout(syncViewportHeight, 150), { passive: true });
+    if (window.visualViewport) {
+        window.visualViewport.addEventListener('resize', syncViewportHeight, { passive: true });
+    }
+    const navbarCollapseEl = document.getElementById('navbarNav');
+    if (navbarCollapseEl) {
+        navbarCollapseEl.addEventListener('shown.bs.collapse', syncViewportHeight);
+        navbarCollapseEl.addEventListener('hidden.bs.collapse', syncViewportHeight);
+    }
 
     // ── Boot ───────────────────────────────────────────────────────────────
     restorePreferencesUI();

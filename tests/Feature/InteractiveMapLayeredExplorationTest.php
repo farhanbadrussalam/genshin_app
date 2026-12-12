@@ -309,6 +309,9 @@ class InteractiveMapLayeredExplorationTest extends TestCase
         $response->assertSee('btnExportProgress');
         $response->assertSee('btnImportProgress');
         $response->assertSee('leaflet.markercluster');
+        $response->assertSee('viewport-fit=cover', false);
+        $response->assertSee('imapCanvasWrap');
+        $response->assertSee('safe-area-inset-bottom', false);
         $response->assertSee('Abdju Road');
     }
 
