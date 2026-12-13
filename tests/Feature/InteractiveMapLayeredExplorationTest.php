@@ -316,6 +316,8 @@ class InteractiveMapLayeredExplorationTest extends TestCase
         $response->assertSee('btnBackToDashboard');
         $response->assertSee('btnBackToDashboardSidebar');
         $response->assertSee(route('inventory.dashboard'), false);
+        $response->assertSee('data-toggle-original-btn', false);
+        $response->assertSee('data-refresh-detail-btn', false);
         $response->assertSee('Abdju Road');
     }
 
@@ -834,5 +836,132 @@ class InteractiveMapLayeredExplorationTest extends TestCase
             'backup'          => ['foo' => 'bar'],
         ]);
         $badRes->assertStatus(422)->assertJsonPath('ok', false);
+    }
+
+    public function test_auto_translate_skips_indonesian_description(): void
+    {
+        [, $account] = $this->createAuthenticatedUserWithAccount();
+        [, $chestB1] = $this->seedLayeredRegion();
+
+        $syncService = app(InteractiveMapSyncService::class);
+
+        $this->assertFalse($syncService->shouldTranslateToIndonesian(
+            'Ambil Luxurious Chest di atas tebing dekat Teleport Waypoint setelah mengalahkan musuh.'
+        ));
+        $this->assertTrue($syncService->shouldTranslateToIndonesian(
+            'There are 5 different Mini Puzzles around the Ochkanatlan region required to get all the sigils here. Once all are done, return here and you can interact with a sword in the ground.'
+        ));
+
+        Http::fake();
+        $idRes = $this->getJson(route('interactive-map.point-detail', [
+            'mapMarker'  => $chestB1->id,
+            'account_id' => $account->id,
+        ]));
+
+        $idRes->assertOk()
+            ->assertJsonPath('content', 'Peti di dalam reruntuhan atas.')
+            ->assertJsonPath('is_translated', false)
+            ->assertJsonPath('original_content', null)
+            ->assertJsonPath('translation_provider', null);
+        Http::assertNothingSent();
+    }
+
+    public function test_auto_translate_uses_gemini_flash_lite_for_english_description(): void
+    {
+        [, $account] = $this->createAuthenticatedUserWithAccount();
+        [$region] = $this->seedLayeredRegion();
+
+        config(['services.gemini.api_key' => 'fake-gemini-key']);
+
+        $englishDesc = 'There are 5 different Mini Puzzles around the Ochkanatlan region required to get all the sigils here. Once all are done, return here and you can interact with a sword in the ground.';
+        $enMarker = MapMarker::create([
+            'map_region_id'    => $region->id,
+            'hoyolab_point_id' => 79845,
+            'hoyolab_label_id' => 17,
+            'x_pos'            => -10599,
+            'y_pos'            => 2517,
+            'z_level'          => 0,
+            'icon_sign'        => 0,
+            'area_id'          => 4,
+            'cached_content'   => $englishDesc,
+            'cached_lang'      => 'id-id',
+            'detail_cached_at' => now(),
+        ]);
+
+        Http::fake([
+            'generativelanguage.googleapis.com/*' => Http::response([
+                'candidates' => [
+                    [
+                        'content' => [
+                            'parts' => [
+                                ['text' => 'Ada 5 Mini Puzzle berbeda di sekitar wilayah Ochkanatlan yang perlu diselesaikan untuk mendapatkan semua Sigil di sini. Setelah semuanya selesai, kembali ke sini dan berinteraksi dengan pedang di tanah.'],
+                            ],
+                        ],
+                    ],
+                ],
+                'usageMetadata' => [
+                    'promptTokenCount'     => 120,
+                    'candidatesTokenCount' => 45,
+                ],
+            ]),
+        ]);
+
+        $geminiRes = $this->getJson(route('interactive-map.point-detail', [
+            'mapMarker'  => $enMarker->id,
+            'account_id' => $account->id,
+        ]));
+
+        $geminiRes->assertOk()
+            ->assertJsonPath('is_translated', true)
+            ->assertJsonPath('translation_provider', 'gemini')
+            ->assertJsonPath('original_content', $englishDesc);
+        $this->assertStringContainsString('Mini Puzzle', (string) $geminiRes->json('content'));
+        $this->assertStringContainsString('Ochkanatlan', (string) $geminiRes->json('content'));
+    }
+
+    public function test_auto_translate_falls_back_to_google_translate_when_gemini_fails(): void
+    {
+        [, $account] = $this->createAuthenticatedUserWithAccount();
+        [$region] = $this->seedLayeredRegion();
+
+        config(['services.gemini.api_key' => 'fake-gemini-key']);
+
+        $englishDesc = 'There are 5 different Mini Puzzles around the Ochkanatlan region required to get all the sigils here. Once all are done, return here and you can interact with a sword in the ground.';
+        $enMarker = MapMarker::create([
+            'map_region_id'    => $region->id,
+            'hoyolab_point_id' => 79846,
+            'hoyolab_label_id' => 17,
+            'x_pos'            => -10599,
+            'y_pos'            => 2517,
+            'z_level'          => 0,
+            'icon_sign'        => 0,
+            'area_id'          => 4,
+            'cached_content'   => $englishDesc,
+            'cached_lang'      => 'id-id',
+            'detail_cached_at' => now(),
+        ]);
+
+        Http::fake([
+            'generativelanguage.googleapis.com/*' => Http::response(['error' => ['message' => 'Rate limit']], 429),
+            'translate.googleapis.com/*' => Http::response([
+                [
+                    ['Ada 5 Mini Puzzle berbeda di sekitar wilayah Ochkanatlan. ', 'There are 5 different Mini Puzzles around the Ochkanatlan region. '],
+                    ['Setelah selesai, kembali ke sini.', 'Once all are done, return here.'],
+                ],
+                null,
+                'en',
+            ]),
+        ]);
+
+        $fallbackRes = $this->getJson(route('interactive-map.point-detail', [
+            'mapMarker'  => $enMarker->id,
+            'account_id' => $account->id,
+        ]));
+
+        $fallbackRes->assertOk()
+            ->assertJsonPath('is_translated', true)
+            ->assertJsonPath('translation_provider', 'google_translate')
+            ->assertJsonPath('original_content', $englishDesc)
+            ->assertJsonPath('content', 'Ada 5 Mini Puzzle berbeda di sekitar wilayah Ochkanatlan. Setelah selesai, kembali ke sini.');
     }
 }

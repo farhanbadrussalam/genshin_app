@@ -584,29 +584,52 @@ class InteractiveMapController extends Controller
             }
         }
 
+        $rawContent          = $detail['content'];
+        $displayContent      = $rawContent;
+        $originalContent     = null;
+        $isTranslated        = false;
+        $translationProvider = null;
+
+        if (
+            $lang === 'id-id'
+            && is_string($rawContent)
+            && $this->syncService->shouldTranslateToIndonesian($rawContent, (string) ($detail['lang'] ?? 'id-id'))
+        ) {
+            $tr = $this->syncService->translateMarkerDescriptionToIndonesian($rawContent);
+            if (!empty($tr['translated']) && trim($tr['translated']) !== trim($rawContent)) {
+                $displayContent      = $tr['translated'];
+                $originalContent     = $rawContent;
+                $isTranslated        = true;
+                $translationProvider = $tr['provider'];
+            }
+        }
+
         return response()->json([
-            'id'             => $mapMarker->id,
-            'point_id'       => $mapMarker->hoyolab_point_id,
-            'label_id'       => $mapMarker->hoyolab_label_id,
-            'category_name'  => $category?->name ?? 'Marker',
-            'category_icon'  => $category?->icon_url,
-            'x'              => $mapMarker->x_pos,
-            'y'              => $mapMarker->y_pos,
-            'icon_sign'      => (int) ($mapMarker->icon_sign ?? 0),
-            'group_id'       => $layerMeta['group_id'],
-            'floor_id'       => $layerMeta['floor_id'],
-            'group_title'    => $layerMeta['group_title'],
-            'floor_name'     => $layerMeta['floor_name'],
-            'has_overlay'    => $layerMeta['has_overlay'],
-            'entrance_count' => $layerMeta['entrance_count'],
-            'content'        => $detail['content'],
-            'img'            => $detail['img'],
-            'video'          => $detail['video'],
-            'lang'           => $detail['lang'],
-            'from_cache'     => $detail['from_cache'],
-            'is_found'       => $userState ? (bool) $userState->is_found : false,
-            'notes'          => $userState?->notes,
-            'found_at'       => $userState?->found_at?->diffForHumans(),
+            'id'                   => $mapMarker->id,
+            'point_id'             => $mapMarker->hoyolab_point_id,
+            'label_id'             => $mapMarker->hoyolab_label_id,
+            'category_name'        => $category?->name ?? 'Marker',
+            'category_icon'        => $category?->icon_url,
+            'x'                    => $mapMarker->x_pos,
+            'y'                    => $mapMarker->y_pos,
+            'icon_sign'            => (int) ($mapMarker->icon_sign ?? 0),
+            'group_id'             => $layerMeta['group_id'],
+            'floor_id'             => $layerMeta['floor_id'],
+            'group_title'          => $layerMeta['group_title'],
+            'floor_name'           => $layerMeta['floor_name'],
+            'has_overlay'          => $layerMeta['has_overlay'],
+            'entrance_count'       => $layerMeta['entrance_count'],
+            'content'              => $displayContent,
+            'original_content'     => $originalContent,
+            'is_translated'        => $isTranslated,
+            'translation_provider' => $translationProvider,
+            'img'                  => $detail['img'],
+            'video'                => $detail['video'],
+            'lang'                 => $detail['lang'],
+            'from_cache'           => $detail['from_cache'],
+            'is_found'             => $userState ? (bool) $userState->is_found : false,
+            'notes'                => $userState?->notes,
+            'found_at'             => $userState?->found_at?->diffForHumans(),
         ]);
     }
 

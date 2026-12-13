@@ -523,10 +523,11 @@ class InteractiveMapSyncService
             ];
         }
 
-        $content  = '';
-        $imgUrl   = '';
-        $videoUrl = '';
-        $langUsed = $lang;
+        $content     = '';
+        $imgUrl      = '';
+        $videoUrl    = '';
+        $langUsed    = $lang;
+        $fetchFailed = false;
 
         try {
             $primary = $this->requestJson('point/info', [
@@ -561,17 +562,20 @@ class InteractiveMapSyncService
                 }
             }
         } catch (\Throwable $e) {
+            $fetchFailed = true;
             Log::warning("InteractiveMapSyncService: gagal ambil detail point {$marker->hoyolab_point_id}: {$e->getMessage()}");
         }
 
-        // Simpan ke cache database
-        $marker->forceFill([
-            'cached_content'   => $content !== '' ? $content : null,
-            'cached_img_url'   => $imgUrl !== '' ? mb_substr($imgUrl, 0, 500) : null,
-            'cached_video_url' => $videoUrl !== '' ? mb_substr($videoUrl, 0, 500) : null,
-            'cached_lang'      => $lang,
-            'detail_cached_at' => now(),
-        ])->save();
+        // Simpan ke cache bawaan jika request tidak gagal
+        if (!$fetchFailed) {
+            $marker->forceFill([
+                'cached_content'   => $content !== '' ? $content : null,
+                'cached_img_url'   => $imgUrl !== '' ? mb_substr($imgUrl, 0, 500) : null,
+                'cached_video_url' => $videoUrl !== '' ? mb_substr($videoUrl, 0, 500) : null,
+                'cached_lang'      => $lang,
+                'detail_cached_at' => now(),
+            ])->save();
+        }
 
         return [
             'point_id'   => $marker->hoyolab_point_id,
@@ -581,6 +585,266 @@ class InteractiveMapSyncService
             'lang'       => $langUsed,
             'from_cache' => false,
         ];
+    }
+
+    /**
+     * Deteksi apakah deskripsi marker perlu diterjemahkan ke Bahasa Indonesia.
+     * Jika teks sudah berbahasa Indonesia (atau terlalu pendek / sekadar URL), return false.
+     */
+    public function shouldTranslateToIndonesian(?string $text, string $langUsed = 'id-id'): bool
+    {
+        $clean = trim((string) $text);
+        if ($clean === '' || mb_strlen($clean) < 4) {
+            return false;
+        }
+
+        // Abaikan jika hanya berupa URL
+        if (preg_match('/^https?:\/\/\S+$/i', $clean)) {
+            return false;
+        }
+
+        // Jika mengandung aksara CJK / Korea / Sirilik (komunitas HoYoLAB non-ID), terjemahkan
+        if (preg_match('/[\x{4E00}-\x{9FFF}\x{3040}-\x{30FF}\x{AC00}-\x{D7AF}\x{0400}-\x{04FF}]/u', $clean)) {
+            return true;
+        }
+
+        // Hapus URL sebelum tokenisasi kata
+        $plain = preg_replace('/https?:\/\/\S+/i', ' ', $clean) ?? $clean;
+        preg_match_all('/[a-z]{2,}/', mb_strtolower($plain), $matches);
+        $words = $matches[0] ?? [];
+
+        if (count($words) < 2) {
+            return false;
+        }
+
+        $indonesianMarkers = [
+            'yang', 'dan', 'di', 'ke', 'dari', 'untuk', 'dengan', 'pada', 'ini', 'itu',
+            'atau', 'akan', 'bisa', 'dapat', 'ada', 'tidak', 'bukan', 'sudah', 'belum',
+            'setelah', 'sebelum', 'saat', 'ketika', 'dekat', 'atas', 'bawah', 'dalam',
+            'luar', 'depan', 'belakang', 'samping', 'kiri', 'kanan', 'ambil', 'buka',
+            'aktifkan', 'gunakan', 'cari', 'ikuti', 'kalahkan', 'hancurkan', 'selesaikan',
+            'kembali', 'menuju', 'masuk', 'keluar', 'peti', 'pintu', 'gua', 'batu',
+            'dinding', 'lantai', 'tebing', 'patung', 'kunci', 'musuh', 'lalu', 'kemudian',
+            'sini', 'sana', 'kamu', 'anda', 'tarik', 'dorong', 'tekan', 'nyalakan',
+            'pergi', 'terbang', 'lompat', 'menyelam', 'muncul', 'berada', 'terletak',
+            'sekitar', 'menjadi', 'harus', 'butuh', 'perlu', 'hanya', 'semua', 'dua', 'tiga',
+        ];
+
+        $englishMarkers = [
+            'the', 'and', 'for', 'with', 'this', 'that', 'from', 'into', 'onto', 'there',
+            'here', 'where', 'when', 'once', 'then', 'after', 'before', 'around', 'through',
+            'under', 'above', 'behind', 'next', 'near', 'inside', 'outside', 'over', 'between',
+            'you', 'your', 'can', 'will', 'are', 'is', 'was', 'were', 'have', 'has', 'need',
+            'required', 'return', 'interact', 'reward', 'follow', 'defeat', 'destroy',
+            'activate', 'unlock', 'open', 'collect', 'pick', 'use', 'go', 'walk', 'climb',
+            'jump', 'glide', 'dive', 'swim', 'hit', 'attack', 'break', 'push', 'pull',
+            'solve', 'complete', 'done', 'all', 'both', 'each', 'ground', 'mountain', 'cave',
+            'wall', 'rock', 'tree', 'water', 'top', 'bottom', 'left', 'right', 'front',
+            'back', 'door', 'sword', 'button', 'switch', 'different', 'other', 'get', 'find',
+            'kill', 'enemies', 'defeating', 'using', 'near', 'behind', 'look', 'take', 'wait',
+        ];
+
+        $idLookup = array_flip($indonesianMarkers);
+        $enLookup = array_flip($englishMarkers);
+
+        $idScore = 0;
+        $enScore = 0;
+
+        foreach ($words as $w) {
+            if (isset($idLookup[$w])) {
+                $idScore++;
+            }
+            if (isset($enLookup[$w])) {
+                $enScore++;
+            }
+            // Sufiks khas Bahasa Indonesia (-nya)
+            if (str_ends_with($w, 'nya') && strlen($w) >= 5) {
+                $idScore++;
+            }
+        }
+
+        // Sudah jelas Bahasa Indonesia -> tidak perlu diterjemahkan
+        if ($idScore >= 2 && $idScore >= $enScore) {
+            return false;
+        }
+
+        // Jelas berbahasa Inggris
+        if ($enScore >= 2 && $enScore > $idScore) {
+            return true;
+        }
+
+        // Berasal dari fallback en-us dan mengandung minimal 1 kata Inggris tanpa kata Indonesia
+        if ($langUsed === 'en-us' && $idScore === 0 && $enScore >= 1) {
+            return true;
+        }
+
+        return false;
+    }
+
+    /**
+     * Terjemahkan deskripsi marker ke Bahasa Indonesia menggunakan strategi Hybrid (Opsi 3B):
+     * 1) Gemini 2.5 Flash-Lite (natural untuk istilah Genshin Impact)
+     * 2) Fallback otomatis ke Google Translate gratis jika Gemini gagal / limit / API key kosong.
+     *
+     * @return array{translated: ?string, provider: ?string}
+     */
+    public function translateMarkerDescriptionToIndonesian(string $text): array
+    {
+        $clean = trim($text);
+        if ($clean === '') {
+            return ['translated' => null, 'provider' => null];
+        }
+
+        // 1. Coba Gemini 2.5 Flash-Lite lebih dulu
+        $geminiResult = $this->translateViaGemini($clean);
+        if ($geminiResult !== null) {
+            return [
+                'translated' => $geminiResult,
+                'provider'   => 'gemini',
+            ];
+        }
+
+        // 2. Fallback otomatis ke Google Translate
+        $googleResult = $this->translateViaGoogleTranslate($clean);
+        if ($googleResult !== null) {
+            return [
+                'translated' => $googleResult,
+                'provider'   => 'google_translate',
+            ];
+        }
+
+        return ['translated' => null, 'provider' => null];
+    }
+
+    /**
+     * Terjemahkan teks panduan marker via Gemini 2.5 Flash-Lite dengan prompt khusus Genshin Impact.
+     */
+    private function translateViaGemini(string $text): ?string
+    {
+        $apiKey = trim((string) config('services.gemini.api_key', env('GEMINI_API_KEY', '')));
+        if ($apiKey === '') {
+            return null;
+        }
+
+        $modelName = 'gemini-2.5-flash-lite';
+        $url       = "https://generativelanguage.googleapis.com/v1beta/models/{$modelName}:generateContent?key={$apiKey}";
+
+        $prompt = "Terjemahkan panduan lokasi Genshin Impact berikut ke Bahasa Indonesia yang natural, ringkas, dan jelas untuk pemain.\n"
+            . "Aturan:\n"
+            . "- Pertahankan istilah game Genshin yang populer dalam bahasa aslinya (contoh: Luxurious Chest, Precious Chest, Exquisite Chest, Common Chest, Remarkable Chest, Teleport Waypoint, Seelie, Oculus, Anemoculus, Geoculus, Electroculus, Dendroculus, Hydroculus, Pyroculus, Mini Puzzle, Time Trial, Elemental Monument, Sigil, Domain, nama karakter, elemen Pyro/Hydro/Electro/Cryo/Anemo/Geo/Dendro, serta nama wilayah seperti Ochkanatlan, Natlan, Fontaine, Sumeru, Liyue, Inazuma, Mondstadt).\n"
+            . "- Jika teks sudah berbahasa Indonesia, kembalikan teks aslinya persis apa adanya.\n"
+            . "- Kembalikan HANYA hasil terjemahan tanpa penjelasan tambahan, tanpa tanda kutip pembungkus, dan pertahankan baris/paragraf aslinya.\n\n"
+            . "Teks:\n{$text}";
+
+        $t0 = microtime(true);
+
+        try {
+            $response = Http::timeout(8)->post($url, [
+                'contents' => [
+                    [
+                        'role'  => 'user',
+                        'parts' => [['text' => $prompt]],
+                    ],
+                ],
+                'generationConfig' => [
+                    'temperature'     => 0.15,
+                    'maxOutputTokens' => 1024,
+                ],
+            ]);
+
+            $durationMs = (int) round((microtime(true) - $t0) * 1000);
+            $aiService  = app(AiSettingService::class);
+
+            if ($response->successful()) {
+                $reply = trim((string) ($response->json('candidates.0.content.parts.0.text') ?? ''));
+                $aiService->recordUsage(
+                    feature: 'map_translate',
+                    modelUsed: $modelName,
+                    promptTokens: (int) ($response->json('usageMetadata.promptTokenCount') ?? 0),
+                    candidatesTokens: (int) ($response->json('usageMetadata.candidatesTokenCount') ?? 0),
+                    status: 'success',
+                    durationMs: $durationMs
+                );
+
+                if ($reply !== '') {
+                    // Hapus tanda kutip pembungkus jika model menambahkannya
+                    if (
+                        (str_starts_with($reply, '"') && str_ends_with($reply, '"'))
+                        || (str_starts_with($reply, "'") && str_ends_with($reply, "'"))
+                    ) {
+                        $reply = trim(mb_substr($reply, 1, mb_strlen($reply) - 2));
+                    }
+
+                    return $reply !== '' ? $reply : null;
+                }
+
+                return null;
+            }
+
+            $errMsg = (string) ($response->json('error.message') ?? ('HTTP ' . $response->status()));
+            $aiService->recordUsage(
+                feature: 'map_translate',
+                modelUsed: $modelName,
+                status: 'error',
+                errorMessage: $errMsg,
+                durationMs: $durationMs
+            );
+            Log::info("InteractiveMapSyncService: Gemini translate gagal ({$response->status()}), fallback ke Google Translate.");
+        } catch (\Throwable $e) {
+            Log::info("InteractiveMapSyncService: Gemini translate exception ({$e->getMessage()}), fallback ke Google Translate.");
+        }
+
+        return null;
+    }
+
+    /**
+     * Fallback terjemahan otomatis via Google Translate public endpoint.
+     */
+    private function translateViaGoogleTranslate(string $text): ?string
+    {
+        try {
+            $response = Http::timeout(8)
+                ->withHeaders([
+                    'User-Agent' => 'Mozilla/5.0 (Windows NT 10.0; Win64; x64) AppleWebKit/537.36',
+                    'Accept'     => 'application/json',
+                ])
+                ->get('https://translate.googleapis.com/translate_a/single', [
+                    'client' => 'gtx',
+                    'sl'     => 'auto',
+                    'tl'     => 'id',
+                    'dt'     => 't',
+                    'q'      => $text,
+                ]);
+
+            if (!$response->successful()) {
+                return null;
+            }
+
+            $data = $response->json();
+            if (!is_array($data) || !isset($data[0]) || !is_array($data[0])) {
+                return null;
+            }
+
+            // Jika Google Translate mendeteksi teks aslinya sudah Bahasa Indonesia, skip terjemahan
+            $detectedLang = strtolower((string) ($data[2] ?? ''));
+            if ($detectedLang === 'id') {
+                return null;
+            }
+
+            $parts = [];
+            foreach ($data[0] as $segment) {
+                if (is_array($segment) && isset($segment[0]) && is_string($segment[0])) {
+                    $parts[] = $segment[0];
+                }
+            }
+
+            $translated = trim(implode('', $parts));
+
+            return $translated !== '' ? $translated : null;
+        } catch (\Throwable $e) {
+            Log::warning("InteractiveMapSyncService: Google Translate fallback gagal: {$e->getMessage()}");
+            return null;
+        }
     }
 
     /**

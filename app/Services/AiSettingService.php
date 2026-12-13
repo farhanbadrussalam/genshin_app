@@ -319,6 +319,7 @@ class AiSettingService
             'compare'            => 'Benchmark A/B Testing',
             'vision_extract'     => 'DPS Screenshot Scanner',
             'good_export'        => 'GOOD / Gemini Exporter',
+            'map_translate'      => 'Terjemahan Peta Interaktif',
             default              => ucfirst(str_replace('_', ' ', $feature)),
         };
     }

@@ -1280,6 +1280,55 @@
         box-shadow: 0 0 0 2px rgba(245, 158, 11, 0.2);
     }
 
+    .imap-popup-meta-bar {
+        display: flex;
+        align-items: center;
+        justify-content: space-between;
+        flex-wrap: wrap;
+        gap: 0.35rem;
+        margin-bottom: 0.45rem;
+    }
+
+    .imap-tr-badge {
+        display: inline-flex;
+        align-items: center;
+        gap: 0.25rem;
+        font-size: 0.64rem;
+        font-weight: 600;
+        padding: 0.14rem 0.42rem;
+        border-radius: 999px;
+        background: rgba(56, 189, 248, 0.14);
+        border: 1px solid rgba(56, 189, 248, 0.38);
+        color: #7dd3fc;
+    }
+
+    .imap-tr-badge.is-original {
+        background: rgba(148, 163, 184, 0.14);
+        border-color: rgba(148, 163, 184, 0.38);
+        color: #cbd5e1;
+    }
+
+    .imap-popup-mini-btn {
+        display: inline-flex;
+        align-items: center;
+        gap: 0.24rem;
+        font-size: 0.66rem;
+        font-weight: 600;
+        padding: 0.14rem 0.45rem;
+        border-radius: 6px;
+        border: 1px solid rgba(255, 255, 255, 0.18);
+        background: rgba(255, 255, 255, 0.06);
+        color: #e2e8f0;
+        cursor: pointer;
+        transition: all 0.15s ease;
+    }
+
+    .imap-popup-mini-btn:hover {
+        background: rgba(229, 160, 41, 0.2);
+        border-color: rgba(255, 215, 0, 0.55);
+        color: #ffd700;
+    }
+
     @media (max-width: 991.98px) {
         .imap-sidebar {
             position: absolute;
@@ -3680,9 +3729,43 @@
                        <i class="bi bi-image me-1"></i>Belum ada gambar panduan untuk titik ini.
                    </div>`;
 
-            const contentBlock = detail?.content
-                ? `<div class="small text-light mb-2" style="line-height:1.45; white-space:pre-line;">${escapeHtml(detail.content)}</div>`
+            const isTranslated = Boolean(detail?.is_translated && detail?.original_content);
+            const showingOriginal = Boolean(isTranslated && detail?._showOriginal);
+            const activeContentText = showingOriginal ? detail.original_content : detail?.content;
+
+            const contentBlock = activeContentText
+                ? `<div class="small text-light mb-2" style="line-height:1.45; white-space:pre-line;">${escapeHtml(activeContentText)}</div>`
                 : `<div class="small text-secondary fst-italic mb-2">Belum ada deskripsi tambahan.</div>`;
+
+            const providerLabel = detail?.translation_provider === 'gemini'
+                ? 'Gemini'
+                : (detail?.translation_provider === 'google_translate' ? 'Google' : 'Auto');
+
+            const trBadgeHtml = isTranslated
+                ? (showingOriginal
+                    ? `<span class="imap-tr-badge is-original"><i class="bi bi-globe2"></i>Teks Asli</span>`
+                    : `<span class="imap-tr-badge"><i class="bi bi-translate"></i>Terjemahan • ${providerLabel}</span>`)
+                : `<span></span>`;
+
+            const toggleOriginalBtnHtml = isTranslated
+                ? `<button type="button" class="imap-popup-mini-btn" data-toggle-original-btn="${m.point_id}" title="${showingOriginal ? 'Kembali ke terjemahan Bahasa Indonesia' : 'Lihat deskripsi asli sebelum diterjemahkan'}">
+                       <i class="bi bi-translate"></i>${showingOriginal ? 'Lihat ID' : 'Lihat Asli'}
+                   </button>`
+                : '';
+
+            const refreshDetailBtnHtml = `<button type="button" class="imap-popup-mini-btn" data-refresh-detail-btn="${m.point_id}" title="Muat ulang foto & deskripsi terbaru dari HoYoLAB">
+                    <i class="bi bi-arrow-clockwise"></i>Refresh
+                </button>`;
+
+            const detailToolbarBlock = `
+                <div class="imap-popup-meta-bar">
+                    ${trBadgeHtml}
+                    <div class="d-flex align-items-center gap-1 ms-auto">
+                        ${toggleOriginalBtnHtml}
+                        ${refreshDetailBtnHtml}
+                    </div>
+                </div>
+            `;
 
             const videoBlock = detail?.video
                 ? `<a href="${escapeHtml(detail.video)}" target="_blank" rel="noopener" class="btn btn-outline-info btn-sm w-100 mb-2 py-1" style="font-size:0.75rem;">
@@ -3690,7 +3773,7 @@
                    </a>`
                 : '';
 
-            bodyHtml = imgBlock + contentBlock + videoBlock;
+            bodyHtml = imgBlock + contentBlock + detailToolbarBlock + videoBlock;
         }
 
         const currentNoteText = draftNote !== undefined
@@ -3751,9 +3834,13 @@
         `;
     }
 
-    async function openMarkerPopup(leafletMarker, m, meta) {
+    const pointDetailCache = new Map();
+
+    async function openMarkerPopup(leafletMarker, m, meta, opts = {}) {
         if (!map) return;
 
+        const forceRefresh = Boolean(opts.forceRefresh);
+        const preservedDraft = opts.draftNote;
         const reqSeq = ++popupRequestSeq;
         closeActiveMarkerPopup();
 
@@ -3767,9 +3854,19 @@
         activeMarkerPopup = popup;
         activePopupPointId = m.point_id;
 
+        if (!forceRefresh && pointDetailCache.has(m.id)) {
+            const cachedDetail = pointDetailCache.get(m.id);
+            popup
+                .setLatLng(leafletMarker.getLatLng())
+                .setContent(buildPopupShell(m, meta, cachedDetail, false, preservedDraft))
+                .openOn(map);
+            attachPopupToggleHandler(leafletMarker, m, meta, cachedDetail);
+            return;
+        }
+
         popup
             .setLatLng(leafletMarker.getLatLng())
-            .setContent(buildPopupShell(m, meta, null, true))
+            .setContent(buildPopupShell(m, meta, null, true, preservedDraft))
             .openOn(map);
 
         attachPopupToggleHandler(leafletMarker, m, meta, null);
@@ -3777,6 +3874,9 @@
         try {
             const url = new URL(`${CONFIG.routes.pointDetailBase}/${m.id}/detail`, window.location.origin);
             url.searchParams.set('lang', 'id-id');
+            if (forceRefresh) {
+                url.searchParams.set('refresh', '1');
+            }
             if (CONFIG.activeAccountId) {
                 url.searchParams.set('account_id', CONFIG.activeAccountId);
             }
@@ -3793,14 +3893,16 @@
             const existingInput = document.getElementById(`noteInput-${m.point_id}`);
             const currentDraft = existingInput && document.activeElement === existingInput
                 ? existingInput.value
-                : undefined;
+                : preservedDraft;
 
             if (detail) {
+                detail._showOriginal = false;
                 if (typeof detail.is_found === 'boolean') m.found = detail.is_found;
                 if (detail.notes !== undefined) m.notes = detail.notes;
                 if (detail.group_id && !m.group_id) m.group_id = detail.group_id;
                 if (detail.floor_id && !m.floor_id) m.floor_id = detail.floor_id;
                 if (typeof detail.icon_sign === 'number') m.icon_sign = detail.icon_sign;
+                pointDetailCache.set(m.id, detail);
             }
 
             activeMarkerPopup.setContent(buildPopupShell(m, meta, detail, false, currentDraft));
@@ -3809,7 +3911,7 @@
             if (reqSeq !== popupRequestSeq || !isPointPopupOpen(m.point_id)) {
                 return;
             }
-            activeMarkerPopup.setContent(buildPopupShell(m, meta, null, false));
+            activeMarkerPopup.setContent(buildPopupShell(m, meta, null, false, preservedDraft));
             attachPopupToggleHandler(leafletMarker, m, meta, null);
         }
     }
@@ -3845,6 +3947,31 @@
                         targetX: m.x,
                         targetY: m.y,
                     });
+                };
+            }
+
+            // Toggle Lihat Asli / Lihat Terjemahan ID
+            const toggleOriginalBtn = document.querySelector(`[data-toggle-original-btn="${m.point_id}"]`);
+            if (toggleOriginalBtn && detail && detail.is_translated && detail.original_content) {
+                toggleOriginalBtn.onclick = () => {
+                    const draftEl = document.getElementById(`noteInput-${m.point_id}`);
+                    const draftVal = draftEl ? draftEl.value : undefined;
+                    detail._showOriginal = !detail._showOriginal;
+                    if (isPointPopupOpen(m.point_id)) {
+                        activeMarkerPopup.setContent(buildPopupShell(m, meta, detail, false, draftVal));
+                        attachPopupToggleHandler(leafletMarker, m, meta, detail);
+                    }
+                };
+            }
+
+            // Refresh foto & deskripsi terbaru dari HoYoLAB (+ terjemahkan ulang jika Inggris)
+            const refreshDetailBtn = document.querySelector(`[data-refresh-detail-btn="${m.point_id}"]`);
+            if (refreshDetailBtn) {
+                refreshDetailBtn.onclick = () => {
+                    const draftEl = document.getElementById(`noteInput-${m.point_id}`);
+                    const draftVal = draftEl ? draftEl.value : undefined;
+                    pointDetailCache.delete(m.id);
+                    openMarkerPopup(leafletMarker, m, meta, { forceRefresh: true, draftNote: draftVal });
                 };
             }
 
