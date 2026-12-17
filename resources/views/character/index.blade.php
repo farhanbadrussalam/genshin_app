@@ -261,6 +261,7 @@
       </div>
       <form action="{{ route('character.sync-all') }}" method="POST" id="formSyncMasterChars">
         @csrf
+        <div class="modal-body">
           {{-- Pemilihan Sumber Data --}}
           <div class="mb-3">
             <label class="form-label genshin-label mb-2">
@@ -269,9 +270,9 @@
             <div class="d-flex flex-column gap-2">
               {{-- Opsi 1: Project Amber (Recommended) --}}
               <label class="d-flex align-items-center p-2 rounded" style="background: rgba(229,160,41,0.08); border: 1.5px solid rgba(229,160,41,0.4); cursor: pointer; transition: all 0.2s ease;">
-                <input type="radio" name="source" value="amber" checked class="form-check-input me-3" style="accent-color: #e5a029; margin-top: 0;">
+                <input type="radio" name="source" value="amber" checked class="form-check-input flex-shrink-0 me-3" style="accent-color: #e5a029; margin-top: 0;">
                 <div class="flex-grow-1">
-                  <div class="d-flex align-items-center gap-2 mb-1">
+                  <div class="d-flex align-items-center flex-wrap gap-2 mb-1">
                     <strong class="text-white" style="font-size: 0.85rem;">Project Amber (gi.yatta.moe)</strong>
                     <span class="badge" style="background: linear-gradient(135deg, #e5a029, #b45309); font-size: 0.65rem;">⭐ Direkomendasikan</span>
                   </div>
@@ -283,9 +284,9 @@
 
               {{-- Opsi 2: Enka.Network --}}
               <label class="d-flex align-items-center p-2 rounded" style="background: rgba(255,255,255,0.03); border: 1px solid var(--border-color); cursor: pointer; transition: all 0.2s ease;">
-                <input type="radio" name="source" value="enka" class="form-check-input me-3" style="accent-color: #e5a029; margin-top: 0;">
+                <input type="radio" name="source" value="enka" class="form-check-input flex-shrink-0 me-3" style="accent-color: #e5a029; margin-top: 0;">
                 <div class="flex-grow-1">
-                  <div class="d-flex align-items-center gap-2 mb-1">
+                  <div class="d-flex align-items-center flex-wrap gap-2 mb-1">
                     <strong class="text-white" style="font-size: 0.85rem;">Enka.Network (API Docs Store)</strong>
                     <span class="badge" style="background: #3b82f6; font-size: 0.65rem;">Default Komunitas</span>
                   </div>
