@@ -112,6 +112,53 @@ class RedeemCodeController extends Controller
         return back()->with('success', $msg);
     }
 
+    public function bulkClaim(Request $request): RedirectResponse
+    {
+        $validated = $request->validate([
+            'game_account_id' => 'nullable|integer',
+            'code_ids'        => 'required|array|min:1',
+            'code_ids.*'      => 'integer|exists:redeem_codes,id',
+            'action'          => 'nullable|in:claim,unclaim',
+        ]);
+
+        $accountId = (int) ($validated['game_account_id'] ?? session('active_game_account_id'));
+        $account = $accountId ? GameAccount::find($accountId) : null;
+        if (!$account) {
+            return back()->with('error', 'Pilih akun game terlebih dahulu.');
+        }
+
+        $action = $validated['action'] ?? 'claim';
+        $codes = RedeemCode::whereIn('id', $validated['code_ids'])->get();
+        $updated = 0;
+
+        foreach ($codes as $redeemCode) {
+            $ids = array_map('intval', (array) ($redeemCode->claimed_account_ids ?? []));
+            $alreadyClaimed = in_array($account->id, $ids, true);
+
+            if ($action === 'claim' && !$alreadyClaimed) {
+                $ids[] = $account->id;
+                $redeemCode->update(['claimed_account_ids' => array_values(array_unique($ids))]);
+                $updated++;
+            } elseif ($action === 'unclaim' && $alreadyClaimed) {
+                $ids = array_values(array_diff($ids, [$account->id]));
+                $redeemCode->update(['claimed_account_ids' => $ids]);
+                $updated++;
+            }
+        }
+
+        if ($action === 'unclaim') {
+            $msg = $updated > 0
+                ? "Status klaim {$updated} kode redeem berhasil dibatalkan untuk {$account->nickname}."
+                : "Tidak ada kode terpilih yang berstatus sudah diklaim untuk {$account->nickname}.";
+        } else {
+            $msg = $updated > 0
+                ? "{$updated} kode redeem berhasil ditandai sudah diklaim untuk {$account->nickname}!"
+                : "Semua kode terpilih sudah berstatus diklaim untuk {$account->nickname}.";
+        }
+
+        return back()->with('success', $msg);
+    }
+
     public function toggleActive(RedeemCode $redeemCode): RedirectResponse
     {
         $redeemCode->update(['is_active' => !$redeemCode->is_active]);

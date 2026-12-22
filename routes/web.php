@@ -213,6 +213,7 @@ Route::middleware('auth')->group(function () {
         Route::get('/', [\App\Http\Controllers\RedeemCodeController::class, 'index'])->name('index');
         Route::post('/', [\App\Http\Controllers\RedeemCodeController::class, 'store'])->name('store');
         Route::post('/sync', [\App\Http\Controllers\RedeemCodeController::class, 'syncOnline'])->name('sync');
+        Route::post('/bulk-claim', [\App\Http\Controllers\RedeemCodeController::class, 'bulkClaim'])->name('bulk-claim');
         Route::post('/{redeemCode}/toggle-claimed', [\App\Http\Controllers\RedeemCodeController::class, 'toggleClaimed'])->name('toggle-claimed');
         Route::post('/{redeemCode}/toggle-active', [\App\Http\Controllers\RedeemCodeController::class, 'toggleActive'])->name('toggle-active');
         Route::delete('/{redeemCode}', [\App\Http\Controllers\RedeemCodeController::class, 'destroy'])->name('destroy');

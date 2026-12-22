@@ -40,6 +40,49 @@
         padding: 0.25rem 0.7rem;
         border-radius: 8px;
     }
+    .code-card.code-selected {
+        border-color: #e5a029 !important;
+        box-shadow: 0 0 0 2px rgba(229, 160, 41, 0.28), 0 8px 20px rgba(0, 0, 0, 0.35);
+        background: rgba(28, 30, 52, 0.95);
+        opacity: 1;
+    }
+    .redeem-select-checkbox {
+        width: 1.15rem;
+        height: 1.15rem;
+        cursor: pointer;
+        accent-color: #e5a029;
+        border-color: rgba(200, 170, 110, 0.6);
+        background-color: rgba(15, 19, 34, 0.9);
+        flex-shrink: 0;
+        margin-top: 0;
+    }
+    .redeem-select-checkbox:checked {
+        background-color: #e5a029;
+        border-color: #e5a029;
+    }
+    .bulk-claim-toolbar {
+        position: fixed;
+        bottom: 1.25rem;
+        left: 50%;
+        transform: translateX(-50%) translateY(120%);
+        z-index: 1045;
+        width: max-content;
+        max-width: calc(100vw - 1.5rem);
+        background: rgba(15, 19, 34, 0.96);
+        border: 1px solid rgba(229, 160, 41, 0.55);
+        border-radius: 14px;
+        padding: 0.65rem 1rem;
+        box-shadow: 0 12px 32px rgba(0, 0, 0, 0.65);
+        backdrop-filter: blur(12px);
+        transition: transform 0.22s ease, opacity 0.22s ease;
+        opacity: 0;
+        pointer-events: none;
+    }
+    .bulk-claim-toolbar.is-visible {
+        transform: translateX(-50%) translateY(0);
+        opacity: 1;
+        pointer-events: auto;
+    }
 </style>
 @endpush
 
@@ -136,7 +179,7 @@
         </div>
     </div>
 
-    {{-- Filter Tabs --}}
+    {{-- Filter Tabs & Multi-Select Quick Actions --}}
     <div class="d-flex flex-wrap justify-content-between align-items-center gap-2 mb-3">
         <div class="btn-group btn-group-sm">
             <a href="{{ route('redeem-codes.index', ['account_id' => $activeAccount?->id, 'filter' => 'active']) }}"
@@ -152,6 +195,17 @@
                 Semua
             </a>
         </div>
+
+        @if($activeAccount && $codes->isNotEmpty())
+            <div class="d-flex flex-wrap align-items-center gap-2">
+                <button type="button" class="btn btn-outline-warning btn-sm" id="btnSelectUnclaimed">
+                    <i class="bi bi-check2-square me-1"></i>Pilih Belum Diklaim
+                </button>
+                <button type="button" class="btn btn-outline-secondary btn-sm text-light" id="btnSelectAllCodes">
+                    <i class="bi bi-list-check me-1"></i>Pilih Semua
+                </button>
+            </div>
+        @endif
     </div>
 
     {{-- List Redeem Codes --}}
@@ -159,9 +213,17 @@
         @forelse($codes as $c)
             @php $claimed = $c->isClaimedBy($activeAccount?->id); @endphp
             <div class="col-12 col-md-6">
-                <div class="code-card h-100 {{ $claimed ? 'code-claimed' : '' }} {{ !$c->is_active ? 'code-expired' : '' }}">
+                <div class="code-card h-100 {{ $claimed ? 'code-claimed' : '' }} {{ !$c->is_active ? 'code-expired' : '' }}" data-code-card="{{ $c->id }}">
                     <div class="d-flex justify-content-between align-items-start gap-2 mb-2">
                         <div class="d-flex align-items-center gap-2 flex-wrap">
+                            @if($activeAccount)
+                                <input type="checkbox"
+                                       class="form-check-input redeem-select-checkbox"
+                                       value="{{ $c->id }}"
+                                       data-claimed="{{ $claimed ? '1' : '0' }}"
+                                       aria-label="Pilih kode {{ $c->code }}"
+                                       title="Pilih kode untuk tandai diklaim sekaligus">
+                            @endif
                             <span class="code-pill">{{ $c->code }}</span>
                             @if($claimed)
                                 <span class="badge bg-success bg-opacity-25 text-success border border-success border-opacity-50">
@@ -273,6 +335,32 @@
     </div>
 </div>
 
+{{-- Floating Bulk Action Toolbar (Multi-Select) --}}
+@if($activeAccount && $codes->isNotEmpty())
+<div class="bulk-claim-toolbar" id="bulkClaimToolbar" aria-live="polite">
+    <form action="{{ route('redeem-codes.bulk-claim') }}" method="POST" id="formBulkClaim" class="d-flex flex-wrap align-items-center justify-content-center gap-2">
+        @csrf
+        <input type="hidden" name="game_account_id" value="{{ $activeAccount->id }}">
+        <input type="hidden" name="action" id="bulkClaimActionInput" value="claim">
+        <div id="bulkCodeIdsContainer"></div>
+
+        <span class="badge bg-warning text-dark fw-bold px-2 py-1" style="font-size: 0.78rem;">
+            <span id="bulkSelectedCount">0</span> kode dipilih
+        </span>
+
+        <button type="button" class="btn btn-success btn-sm fw-bold" id="btnBulkMarkClaimed">
+            <i class="bi bi-check2-all me-1"></i>Tandai Diklaim
+        </button>
+        <button type="button" class="btn btn-outline-secondary btn-sm text-light" id="btnBulkMarkUnclaimed">
+            <i class="bi bi-x-circle me-1"></i>Batal Klaim
+        </button>
+        <button type="button" class="btn btn-link btn-sm text-secondary text-decoration-none px-1" id="btnClearSelection" title="Bersihkan pilihan">
+            <i class="bi bi-x-lg"></i>
+        </button>
+    </form>
+</div>
+@endif
+
 @push('scripts')
 <script>
     function copyRedeemCode(code, btn) {
@@ -282,6 +370,91 @@
             setTimeout(() => { btn.innerHTML = orig; }, 1500);
         });
     }
+
+    document.addEventListener('DOMContentLoaded', function () {
+        const checkboxes = Array.from(document.querySelectorAll('.redeem-select-checkbox'));
+        const toolbar = document.getElementById('bulkClaimToolbar');
+        const countEl = document.getElementById('bulkSelectedCount');
+        const btnSelectUnclaimed = document.getElementById('btnSelectUnclaimed');
+        const btnSelectAll = document.getElementById('btnSelectAllCodes');
+        const btnClear = document.getElementById('btnClearSelection');
+        const btnMarkClaimed = document.getElementById('btnBulkMarkClaimed');
+        const btnMarkUnclaimed = document.getElementById('btnBulkMarkUnclaimed');
+        const formBulk = document.getElementById('formBulkClaim');
+        const actionInput = document.getElementById('bulkClaimActionInput');
+        const idsContainer = document.getElementById('bulkCodeIdsContainer');
+
+        if (!checkboxes.length || !toolbar) return;
+
+        function syncSelectionUI() {
+            const selected = checkboxes.filter(cb => cb.checked);
+            checkboxes.forEach(cb => {
+                const card = cb.closest('[data-code-card]');
+                if (card) card.classList.toggle('code-selected', cb.checked);
+            });
+
+            countEl.textContent = selected.length;
+            toolbar.classList.toggle('is-visible', selected.length > 0);
+
+            if (btnSelectAll) {
+                const allChecked = selected.length === checkboxes.length;
+                btnSelectAll.innerHTML = allChecked
+                    ? '<i class="bi bi-x-square me-1"></i>Batal Pilih Semua'
+                    : '<i class="bi bi-list-check me-1"></i>Pilih Semua';
+            }
+        }
+
+        checkboxes.forEach(cb => cb.addEventListener('change', syncSelectionUI));
+
+        if (btnSelectUnclaimed) {
+            btnSelectUnclaimed.addEventListener('click', function () {
+                const unclaimed = checkboxes.filter(cb => cb.dataset.claimed === '0');
+                if (!unclaimed.length) return;
+                const allUnclaimedChecked = unclaimed.every(cb => cb.checked);
+                checkboxes.forEach(cb => {
+                    cb.checked = !allUnclaimedChecked && cb.dataset.claimed === '0';
+                });
+                syncSelectionUI();
+            });
+        }
+
+        if (btnSelectAll) {
+            btnSelectAll.addEventListener('click', function () {
+                const allChecked = checkboxes.every(cb => cb.checked);
+                checkboxes.forEach(cb => { cb.checked = !allChecked; });
+                syncSelectionUI();
+            });
+        }
+
+        if (btnClear) {
+            btnClear.addEventListener('click', function () {
+                checkboxes.forEach(cb => { cb.checked = false; });
+                syncSelectionUI();
+            });
+        }
+
+        function submitBulk(action) {
+            const selected = checkboxes.filter(cb => cb.checked);
+            if (!selected.length) return;
+
+            actionInput.value = action;
+            idsContainer.innerHTML = '';
+            selected.forEach(cb => {
+                const input = document.createElement('input');
+                input.type = 'hidden';
+                input.name = 'code_ids[]';
+                input.value = cb.value;
+                idsContainer.appendChild(input);
+            });
+
+            btnMarkClaimed.disabled = true;
+            btnMarkUnclaimed.disabled = true;
+            formBulk.submit();
+        }
+
+        btnMarkClaimed?.addEventListener('click', () => submitBulk('claim'));
+        btnMarkUnclaimed?.addEventListener('click', () => submitBulk('unclaim'));
+    });
 </script>
 @endpush
 @endsection
