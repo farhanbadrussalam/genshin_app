@@ -198,6 +198,8 @@ Route::middleware('auth')->group(function () {
         Route::get('/', [\App\Http\Controllers\WishTrackerController::class, 'index'])->name('index');
         Route::post('/wish', [\App\Http\Controllers\WishTrackerController::class, 'storeWish'])->name('store-wish');
         Route::post('/import', [\App\Http\Controllers\WishTrackerController::class, 'importWishes'])->name('import');
+        Route::post('/sync-url/fetch', [\App\Http\Controllers\WishTrackerController::class, 'fetchWishUrlBatch'])->name('sync-url.fetch');
+        Route::post('/sync-url/save', [\App\Http\Controllers\WishTrackerController::class, 'saveWishUrlBatch'])->name('sync-url.save');
         Route::delete('/wish/{wishRecord}', [\App\Http\Controllers\WishTrackerController::class, 'destroyWish'])->name('destroy-wish');
         Route::post('/plan', [\App\Http\Controllers\WishTrackerController::class, 'savePlan'])->name('save-plan');
         Route::delete('/plan/{plan}', [\App\Http\Controllers\WishTrackerController::class, 'destroyPlan'])->name('destroy-plan');

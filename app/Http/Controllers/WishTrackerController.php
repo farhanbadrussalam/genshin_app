@@ -8,9 +8,11 @@ use App\Models\GameAccount;
 use App\Models\Weapon;
 use App\Models\WishRecord;
 use Carbon\Carbon;
+use Illuminate\Http\JsonResponse;
 use Illuminate\Http\RedirectResponse;
 use Illuminate\Http\Request;
 use Illuminate\Support\Facades\DB;
+use Illuminate\Support\Facades\Http;
 use Illuminate\View\View;
 
 class WishTrackerController extends Controller
@@ -309,6 +311,352 @@ class WishTrackerController extends Controller
             'account_id' => $accountId,
             'tab'        => 'tracker',
         ])->with('success', "Import selesai: {$imported} riwayat wish ditambahkan" . ($skipped > 0 ? " ({$skipped} duplikat dilewati)." : '.'));
+    }
+
+    /**
+     * Ambil batch halaman riwayat wish langsung dari API in-game HoYoverse (getGachaLog).
+     * Dipanggil bertahap oleh frontend agar tidak kena timeout serverless (Vercel).
+     */
+    public function fetchWishUrlBatch(Request $request): JsonResponse
+    {
+        $validated = $request->validate([
+            'game_account_id' => 'required|integer',
+            'wish_url'        => 'required|string|max:4096',
+            'gacha_type'      => 'required|in:301,302,500,200',
+            'end_id'          => 'nullable|string|max:64',
+            'pages'           => 'nullable|integer|min:1|max:5',
+            'force_full'      => 'nullable|boolean',
+        ]);
+
+        $account = GameAccount::find((int) $validated['game_account_id']);
+        if (!$account) {
+            return response()->json([
+                'success' => false,
+                'message' => 'Akun game tidak ditemukan.',
+            ], 404);
+        }
+
+        $parsed = $this->parseGachaUrl($validated['wish_url']);
+        if (!$parsed) {
+            return response()->json([
+                'success' => false,
+                'message' => 'URL Wish tidak valid atau parameter authkey tidak ditemukan. Pastikan menyalin URL lengkap dari cache Wish History.',
+            ], 422);
+        }
+
+        $gachaType = (string) $validated['gacha_type'];
+        $bannerType = match ($gachaType) {
+            '301', '400' => 'character_event',
+            '302'        => 'weapon_event',
+            '500'        => 'chronicled',
+            '200', '100' => 'standard',
+            default      => 'character_event',
+        };
+
+        $forceFull = (bool) ($validated['force_full'] ?? false);
+        $maxPages = (int) ($validated['pages'] ?? 3);
+        $endId = trim((string) ($validated['end_id'] ?? '0'));
+        if ($endId === '') {
+            $endId = '0';
+        }
+
+        $existingUids = [];
+        if (!$forceFull) {
+            $existingUids = WishRecord::where('game_account_id', $account->id)
+                ->where('banner_type', $bannerType)
+                ->whereNotNull('wish_uid')
+                ->pluck('wish_uid')
+                ->flip()
+                ->all();
+        }
+
+        $collected = [];
+        $hasMore = false;
+        $stoppedAtExisting = false;
+        $pagesFetched = 0;
+
+        for ($p = 0; $p < $maxPages; $p++) {
+            if ($p > 0) {
+                usleep(350000); // 350ms jeda aman agar tidak kena rate-limit (-110)
+            }
+
+            $queryParams = array_merge($parsed['params'], [
+                'gacha_type' => $gachaType,
+                'page'       => 1,
+                'size'       => 20,
+                'end_id'     => $endId,
+                'lang'       => 'en',
+            ]);
+
+            $payload = null;
+            for ($attempt = 0; $attempt < 2; $attempt++) {
+                try {
+                    $resp = Http::timeout(12)
+                        ->withHeaders([
+                            'User-Agent' => 'Mozilla/5.0 (Windows NT 10.0; Win64; x64) AppleWebKit/537.36',
+                        ])
+                        ->get($parsed['endpoint'], $queryParams);
+                } catch (\Throwable $e) {
+                    return response()->json([
+                        'success' => false,
+                        'message' => 'Gagal menghubungi server HoYoverse: ' . $e->getMessage(),
+                    ], 502);
+                }
+
+                if (!$resp->successful()) {
+                    return response()->json([
+                        'success' => false,
+                        'message' => 'Server HoYoverse mengembalikan HTTP ' . $resp->status() . '.',
+                    ], 502);
+                }
+
+                $payload = $resp->json();
+                $retcode = (int) ($payload['retcode'] ?? -999);
+
+                // Rate limit (-110): tunggu sebentar lalu coba ulang 1x
+                if ($retcode === -110 && $attempt === 0) {
+                    usleep(1200000);
+                    continue;
+                }
+                break;
+            }
+
+            $retcode = (int) ($payload['retcode'] ?? -999);
+            if ($retcode !== 0) {
+                $errMsg = match ($retcode) {
+                    -101    => 'Authkey sudah kedaluwarsa (expired). Buka kembali Wish → History di dalam game lalu ambil URL baru.',
+                    -100    => 'Authkey tidak valid. Pastikan menyalin seluruh URL dari skrip PowerShell tanpa terpotong.',
+                    -110    => 'Terlalu banyak permintaan ke server HoYoverse (rate limit). Tunggu beberapa detik lalu coba lagi.',
+                    default => 'HoYoverse API error (' . $retcode . '): ' . ($payload['message'] ?? 'Unknown error'),
+                };
+
+                return response()->json([
+                    'success' => false,
+                    'retcode' => $retcode,
+                    'message' => $errMsg,
+                ], 422);
+            }
+
+            $list = $payload['data']['list'] ?? [];
+            $pagesFetched++;
+
+            if (empty($list)) {
+                $hasMore = false;
+                break;
+            }
+
+            $hitExisting = false;
+            foreach ($list as $item) {
+                $itemId = (string) ($item['id'] ?? '');
+                if ($itemId !== '' && !$forceFull && isset($existingUids[$itemId])) {
+                    $hitExisting = true;
+                    break;
+                }
+                $collected[] = [
+                    'id'         => $itemId,
+                    'uid'        => (string) ($item['uid'] ?? ''),
+                    'gacha_type' => (string) ($item['gacha_type'] ?? $gachaType),
+                    'name'       => (string) ($item['name'] ?? ''),
+                    'item_type'  => (string) ($item['item_type'] ?? 'Weapon'),
+                    'rank_type'  => (string) ($item['rank_type'] ?? '3'),
+                    'time'       => (string) ($item['time'] ?? ''),
+                ];
+            }
+
+            $lastItem = end($list);
+            $endId = (string) ($lastItem['id'] ?? $endId);
+
+            if ($hitExisting) {
+                $stoppedAtExisting = true;
+                $hasMore = false;
+                break;
+            }
+
+            if (count($list) < 20) {
+                $hasMore = false;
+                break;
+            }
+
+            $hasMore = true;
+        }
+
+        return response()->json([
+            'success'             => true,
+            'banner_type'         => $bannerType,
+            'items'               => $collected,
+            'next_end_id'         => $endId,
+            'has_more'            => $hasMore,
+            'stopped_at_existing' => $stoppedAtExisting,
+            'pages_fetched'       => $pagesFetched,
+        ]);
+    }
+
+    /**
+     * Simpan kumpulan item wish hasil fetch dari HoYoverse untuk 1 banner ke database
+     * secara kronologis (terlama -> terbaru) agar pity & 50/50 akurat.
+     */
+    public function saveWishUrlBatch(Request $request): JsonResponse
+    {
+        $validated = $request->validate([
+            'game_account_id'    => 'required|integer',
+            'banner_type'        => 'required|in:character_event,weapon_event,chronicled,standard',
+            'items'              => 'nullable|array',
+            'items.*.id'         => 'nullable|string|max:64',
+            'items.*.name'       => 'required|string|max:120',
+            'items.*.item_type'  => 'nullable|string|max:40',
+            'items.*.rank_type'  => 'required',
+            'items.*.time'       => 'nullable|string|max:40',
+        ]);
+
+        $account = GameAccount::find((int) $validated['game_account_id']);
+        if (!$account) {
+            return response()->json([
+                'success' => false,
+                'message' => 'Akun game tidak ditemukan.',
+            ], 404);
+        }
+
+        $bannerType = $validated['banner_type'];
+        $rows = $validated['items'] ?? [];
+
+        if (empty($rows)) {
+            return response()->json([
+                'success'  => true,
+                'imported' => 0,
+                'skipped'  => 0,
+            ]);
+        }
+
+        // Urutkan kronologis dari terlama -> terbaru (time ASC, lalu id ASC untuk pull di detik yang sama)
+        usort($rows, function ($a, $b) {
+            $cmp = strcmp((string) ($a['time'] ?? ''), (string) ($b['time'] ?? ''));
+            if ($cmp !== 0) {
+                return $cmp;
+            }
+            return strcmp((string) ($a['id'] ?? ''), (string) ($b['id'] ?? ''));
+        });
+
+        $existingUids = WishRecord::where('game_account_id', $account->id)
+            ->whereNotNull('wish_uid')
+            ->pluck('wish_uid')
+            ->flip()
+            ->all();
+
+        $currentPity = $this->getCurrentPitySinceLastFiveStar($account->id, $bannerType);
+        $imported = 0;
+        $skipped = 0;
+
+        DB::transaction(function () use ($rows, $account, $bannerType, &$existingUids, &$currentPity, &$imported, &$skipped) {
+            foreach ($rows as $r) {
+                $name = trim((string) ($r['name'] ?? ''));
+                if ($name === '') {
+                    continue;
+                }
+
+                $uid = !empty($r['id']) ? (string) $r['id'] : null;
+                if ($uid && isset($existingUids[$uid])) {
+                    $skipped++;
+                    continue;
+                }
+
+                $rarity = (int) ($r['rank_type'] ?? 3);
+                if (!in_array($rarity, [3, 4, 5], true)) {
+                    $rarity = 3;
+                }
+
+                $itemTypeRaw = strtolower((string) ($r['item_type'] ?? 'weapon'));
+                $itemType = (str_contains($itemTypeRaw, 'char') || str_contains($itemTypeRaw, 'karakter'))
+                    ? 'character'
+                    : 'weapon';
+
+                $currentPity++;
+                $pityCount = $rarity === 5 ? $currentPity : 1;
+
+                $isGuaranteed = false;
+                $isWon = null;
+                if ($rarity === 5) {
+                    $isGuaranteed = $this->isNextFiveStarGuaranteed($account->id, $bannerType);
+                    $isWon = $this->resolve5050Won($bannerType, $name, 'auto', $isGuaranteed);
+                    $currentPity = 0;
+                }
+
+                $wishedAt = !empty($r['time']) ? Carbon::parse($r['time']) : now();
+
+                WishRecord::create([
+                    'game_account_id' => $account->id,
+                    'banner_type'     => $bannerType,
+                    'item_name'       => $name,
+                    'item_type'       => $itemType,
+                    'rarity'          => $rarity,
+                    'pity_count'      => $pityCount,
+                    'is_guaranteed'   => $isGuaranteed,
+                    'is_5050_won'     => $isWon,
+                    'wished_at'       => $wishedAt,
+                    'wish_uid'        => $uid,
+                ]);
+
+                if ($uid) {
+                    $existingUids[$uid] = true;
+                }
+                $imported++;
+            }
+        });
+
+        return response()->json([
+            'success'  => true,
+            'imported' => $imported,
+            'skipped'  => $skipped,
+        ]);
+    }
+
+    /**
+     * Parse Wish History URL dari cache Genshin Impact dan ekstrak endpoint + query authkey.
+     */
+    private function parseGachaUrl(string $rawUrl): ?array
+    {
+        $clean = trim($rawUrl);
+        // Bersihkan fragment #/log jika terbawa dari URL webview
+        $clean = preg_replace('/#.*$/', '', $clean);
+        if (!$clean || !filter_var($clean, FILTER_VALIDATE_URL)) {
+            return null;
+        }
+
+        $parts = parse_url($clean);
+        if (empty($parts['query'])) {
+            return null;
+        }
+
+        parse_str($parts['query'], $query);
+        if (empty($query['authkey'])) {
+            return null;
+        }
+
+        $host = strtolower((string) ($parts['host'] ?? ''));
+        $gameBiz = (string) ($query['game_biz'] ?? 'hk4e_global');
+        $isCn = ($gameBiz === 'hk4e_cn') || str_contains($host, 'mihoyo.com');
+
+        $endpoint = $isCn
+            ? 'https://public-operation-hk4e.mihoyo.com/gacha_info/api/getGachaLog'
+            : 'https://public-operation-hk4e-sg.hoyoverse.com/gacha_info/api/getGachaLog';
+
+        $params = [
+            'authkey'     => (string) $query['authkey'],
+            'authkey_ver' => (string) ($query['authkey_ver'] ?? '1'),
+            'sign_type'   => (string) ($query['sign_type'] ?? '2'),
+            'game_biz'    => $gameBiz,
+        ];
+
+        if (!empty($query['region'])) {
+            $params['region'] = (string) $query['region'];
+        }
+        if (!empty($query['auth_appid'])) {
+            $params['auth_appid'] = (string) $query['auth_appid'];
+        }
+
+        return [
+            'endpoint' => $endpoint,
+            'params'   => $params,
+        ];
     }
 
     /**

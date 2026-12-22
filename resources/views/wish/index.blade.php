@@ -79,6 +79,10 @@
 
         @if($activeAccount)
         <div class="d-flex flex-wrap align-items-center gap-2">
+            <button type="button" class="btn btn-success btn-sm fw-bold" data-bs-toggle="modal" data-bs-target="#modalSyncWishUrl"
+                    style="background: linear-gradient(135deg, #10b981, #059669); border: none;">
+                <i class="bi bi-cloud-arrow-down-fill me-1"></i>Sync In-Game URL
+            </button>
             <button type="button" class="btn btn-warning btn-sm fw-bold" data-bs-toggle="modal" data-bs-target="#modalAddWish"
                     style="background: linear-gradient(135deg, #c8aa6e, #dfc085); border: none; color: #111827;">
                 <i class="bi bi-plus-lg me-1"></i>Catat Wish
@@ -655,10 +659,330 @@
         </form>
     </div>
 </div>
+{{-- Modal Sync Wish dari URL In-Game --}}
+<div class="modal fade" id="modalSyncWishUrl" tabindex="-1" aria-hidden="true" data-bs-backdrop="static">
+    <div class="modal-dialog modal-dialog-centered modal-lg">
+        <div class="modal-content" style="background: #121524; border: 1px solid rgba(16, 185, 129, 0.45); border-radius: 16px;">
+            <div class="modal-header border-secondary border-opacity-25">
+                <h5 class="modal-title font-display" style="color: #6ee7b7;">
+                    <i class="bi bi-cloud-arrow-down-fill me-2"></i>Sync Riwayat Wish dari Data In-Game
+                </h5>
+                <button type="button" class="btn-close btn-close-white" data-bs-dismiss="modal" id="btnCloseSyncWishModal"></button>
+            </div>
+            <div class="modal-body">
+                <div class="p-3 rounded mb-3" style="background: rgba(16, 185, 129, 0.08); border: 1px solid rgba(16, 185, 129, 0.25);">
+                    <div class="small fw-bold text-white mb-2">
+                        <i class="bi bi-pc-display me-1 text-success"></i>Cara Ambil Wish URL di PC (Windows):
+                    </div>
+                    <ol class="small mb-2 ps-3" style="color: #cbd5e1; line-height: 1.6;">
+                        <li>Buka <strong>Genshin Impact</strong> → masuk ke menu <strong>Wish</strong> → klik <strong>History</strong> (tunggu sampai daftar muncul).</li>
+                        <li>Buka <strong>Windows PowerShell</strong> (tekan <code>Win + X</code> → pilih <em>Terminal / PowerShell</em>).</li>
+                        <li>Klik tombol <strong>Copy Script</strong> di bawah, paste ke PowerShell, lalu tekan <strong>Enter</strong>. URL otomatis tersalin ke clipboard!</li>
+                    </ol>
+                    <div class="position-relative">
+                        <pre id="wishPsScript" class="mb-0 p-2 rounded small" style="background: rgba(10, 13, 24, 0.9); border: 1px solid rgba(255,255,255,0.1); color: #93c5fd; font-size: 0.72rem; white-space: pre-wrap; word-break: break-all; max-height: 92px; overflow-y: auto;">$log = Get-ChildItem "$env:USERPROFILE\AppData\LocalLow\miHoYo\Genshin Impact\output_log.txt" -ErrorAction SilentlyContinue; if (!$log) { $log = Get-ChildItem "$env:USERPROFILE\AppData\LocalLow\miHoYo\*\output_log.txt" -ErrorAction SilentlyContinue | Select-Object -First 1 }; $gameDir = (Get-Content $log -Raw | Select-String -Pattern '[A-Z]:[/\\][^\r\n]+?GenshinImpact_Data').Matches[0].Value -replace '/','\'; $cache = Get-ChildItem "$gameDir\webCaches\*\Cache\Cache_Data\data_2" | Sort-Object LastWriteTime -Descending | Select-Object -First 1; Copy-Item $cache.FullName "$env:TEMP\gi_wish_cache" -Force; $raw = Get-Content "$env:TEMP\gi_wish_cache" -Raw; Remove-Item "$env:TEMP\gi_wish_cache" -Force; $urls = [regex]::Matches($raw, 'https://[^\x00"&lt;&gt; ]+?(?:getGachaLog|e20190909gacha)[^\x00"&lt;&gt; ]+?authkey=[^\x00"&lt;&gt; ]+') | ForEach-Object { $_.Value -replace '#.*$','' }; if ($urls) { $urls[-1] | Set-Clipboard; Write-Host "Berhasil! Wish URL sudah disalin ke clipboard." -ForegroundColor Green } else { Write-Host "URL tidak ditemukan. Buka Wish -&gt; History di game dulu." -ForegroundColor Red }</pre>
+                        <button type="button" class="btn btn-outline-info btn-sm position-absolute top-0 end-0 m-1 py-0 px-2" onclick="copyWishPsScript(this)" style="font-size: 0.72rem;">
+                            <i class="bi bi-clipboard me-1"></i>Copy Script
+                        </button>
+                    </div>
+                    <div class="mt-2" style="font-size: 0.72rem; color: #94a3b8;">
+                        <i class="bi bi-phone me-1"></i>Main di Android/iOS? Kamu tetap bisa paste Wish URL dari extractor HP, atau gunakan tombol <strong>Import JSON</strong> (format UIGF / Paimon.moe).
+                    </div>
+                </div>
+
+                <div class="mb-3">
+                    <label for="inputWishUrl" class="form-label small text-gold fw-bold mb-1">
+                        Paste Wish History URL di sini (Akun: {{ $activeAccount->nickname }})
+                    </label>
+                    <textarea id="inputWishUrl" rows="3" class="form-control form-control-sm genshin-select"
+                              placeholder="https://public-operation-hk4e-sg.hoyoverse.com/gacha_info/api/getGachaLog?... atau https://gs.hoyoverse.com/genshin/event/e20190909gacha-v3/index.html?..."></textarea>
+                    <div class="form-text" style="color: #94a3b8; font-size: 0.72rem;">
+                        URL hanya dipakai sementara untuk menarik riwayat dari server resmi HoYoverse dan tidak disimpan di database.
+                    </div>
+                </div>
+
+                <div class="form-check mb-3">
+                    <input class="form-check-input" type="checkbox" id="chkForceFullWishSync">
+                    <label class="form-check-label small" for="chkForceFullWishSync" style="color: #cbd5e1;">
+                        Sync penuh (cek semua halaman hingga 1 tahun terakhir — default berhenti otomatis jika bertemu data yang sudah tersimpan)
+                    </label>
+                </div>
+
+                {{-- Progress Panel --}}
+                <div id="wishSyncProgressBox" class="d-none p-3 rounded mb-2" style="background: rgba(15, 19, 34, 0.9); border: 1px solid rgba(255,255,255,0.1);">
+                    <div class="d-flex justify-content-between align-items-center small mb-2">
+                        <span id="wishSyncStatusText" class="text-white fw-semibold">Memulai sinkronisasi...</span>
+                        <span id="wishSyncPercent" class="text-gold fw-bold">0%</span>
+                    </div>
+                    <div class="progress mb-3" style="height: 8px; background: rgba(255,255,255,0.08);">
+                        <div id="wishSyncProgressBar" class="progress-bar bg-success progress-bar-striped progress-bar-animated" style="width: 0%;"></div>
+                    </div>
+                    <div class="row g-2 small" id="wishSyncBannerStatuses">
+                        <div class="col-6 col-md-3">
+                            <div class="p-2 rounded text-center" style="background: rgba(255,255,255,0.03); border: 1px solid rgba(255,255,255,0.08);">
+                                <div class="text-secondary" style="font-size: 0.7rem;">Character Event</div>
+                                <div class="fw-bold text-white" id="syncStat_301">Menunggu</div>
+                            </div>
+                        </div>
+                        <div class="col-6 col-md-3">
+                            <div class="p-2 rounded text-center" style="background: rgba(255,255,255,0.03); border: 1px solid rgba(255,255,255,0.08);">
+                                <div class="text-secondary" style="font-size: 0.7rem;">Weapon Event</div>
+                                <div class="fw-bold text-white" id="syncStat_302">Menunggu</div>
+                            </div>
+                        </div>
+                        <div class="col-6 col-md-3">
+                            <div class="p-2 rounded text-center" style="background: rgba(255,255,255,0.03); border: 1px solid rgba(255,255,255,0.08);">
+                                <div class="text-secondary" style="font-size: 0.7rem;">Chronicled</div>
+                                <div class="fw-bold text-white" id="syncStat_500">Menunggu</div>
+                            </div>
+                        </div>
+                        <div class="col-6 col-md-3">
+                            <div class="p-2 rounded text-center" style="background: rgba(255,255,255,0.03); border: 1px solid rgba(255,255,255,0.08);">
+                                <div class="text-secondary" style="font-size: 0.7rem;">Standard</div>
+                                <div class="fw-bold text-white" id="syncStat_200">Menunggu</div>
+                            </div>
+                        </div>
+                    </div>
+                </div>
+
+                <div id="wishSyncAlert" class="alert d-none border-0 small mb-0 mt-2"></div>
+            </div>
+            <div class="modal-footer border-secondary border-opacity-25">
+                <button type="button" class="btn btn-outline-secondary btn-sm" data-bs-dismiss="modal" id="btnCancelWishSync">Tutup</button>
+                <button type="button" class="btn btn-outline-danger btn-sm d-none" id="btnAbortWishSync">
+                    <i class="bi bi-stop-circle me-1"></i>Hentikan
+                </button>
+                <button type="button" class="btn btn-success btn-sm fw-bold" id="btnStartWishSync" onclick="startInGameWishSync()"
+                        style="background: linear-gradient(135deg, #10b981, #059669); border: none;">
+                    <i class="bi bi-cloud-arrow-down-fill me-1"></i>Mulai Sync In-Game
+                </button>
+            </div>
+        </div>
+    </div>
+</div>
 @endif
 
 @push('scripts')
 <script>
+    function copyWishPsScript(btn) {
+        const text = document.getElementById('wishPsScript')?.innerText || '';
+        navigator.clipboard.writeText(text).then(() => {
+            const orig = btn.innerHTML;
+            btn.innerHTML = '<i class="bi bi-check2 me-1"></i>Tersalin!';
+            setTimeout(() => { btn.innerHTML = orig; }, 1600);
+        });
+    }
+
+    let wishSyncAbortController = null;
+
+    async function startInGameWishSync() {
+        const urlInput = document.getElementById('inputWishUrl');
+        const wishUrl = (urlInput?.value || '').trim();
+        const forceFull = document.getElementById('chkForceFullWishSync')?.checked || false;
+        const progressBox = document.getElementById('wishSyncProgressBox');
+        const statusText = document.getElementById('wishSyncStatusText');
+        const percentEl = document.getElementById('wishSyncPercent');
+        const progressBar = document.getElementById('wishSyncProgressBar');
+        const alertBox = document.getElementById('wishSyncAlert');
+        const btnStart = document.getElementById('btnStartWishSync');
+        const btnCancel = document.getElementById('btnCancelWishSync');
+        const btnClose = document.getElementById('btnCloseSyncWishModal');
+        const btnAbort = document.getElementById('btnAbortWishSync');
+
+        function showSyncAlert(type, message) {
+            alertBox.className = `alert border-0 small mb-0 mt-2 ${type === 'error' ? 'alert-danger' : 'alert-success'}`;
+            alertBox.style.background = type === 'error' ? 'rgba(239, 68, 68, 0.18)' : 'rgba(16, 185, 129, 0.18)';
+            alertBox.style.color = type === 'error' ? '#fecaca' : '#a7f3d0';
+            alertBox.innerHTML = `<i class="bi ${type === 'error' ? 'bi-exclamation-triangle-fill' : 'bi-check-circle-fill'} me-2"></i>${message}`;
+            alertBox.classList.remove('d-none');
+        }
+
+        if (!wishUrl || !wishUrl.includes('authkey=')) {
+            showSyncAlert('error', 'URL Wish tidak valid. Pastikan kamu sudah menyalin seluruh URL yang mengandung parameter <code>authkey=</code>.');
+            return;
+        }
+
+        const banners = [
+            { gachaType: '301', bannerType: 'character_event', label: 'Character Event' },
+            { gachaType: '302', bannerType: 'weapon_event',    label: 'Weapon Event' },
+            { gachaType: '500', bannerType: 'chronicled',      label: 'Chronicled' },
+            { gachaType: '200', bannerType: 'standard',        label: 'Standard' },
+        ];
+
+        const csrfToken = '{{ csrf_token() }}';
+        const accountId = {{ $activeAccount?->id ?? 'null' }};
+        const fetchUrl = '{{ route("wish-tracker.sync-url.fetch") }}';
+        const saveUrl = '{{ route("wish-tracker.sync-url.save") }}';
+
+        alertBox.classList.add('d-none');
+        progressBox.classList.remove('d-none');
+        progressBar.classList.remove('bg-danger');
+        progressBar.classList.add('bg-success', 'progress-bar-animated');
+        progressBar.style.width = '5%';
+        percentEl.innerText = '5%';
+
+        banners.forEach(b => {
+            const el = document.getElementById(`syncStat_${b.gachaType}`);
+            if (el) {
+                el.className = 'fw-bold text-secondary';
+                el.innerText = 'Menunggu';
+            }
+        });
+
+        btnStart.disabled = true;
+        btnCancel.disabled = true;
+        btnClose.disabled = true;
+        urlInput.disabled = true;
+        btnAbort.classList.remove('d-none');
+
+        wishSyncAbortController = new AbortController();
+        btnAbort.onclick = () => wishSyncAbortController?.abort();
+
+        let totalImported = 0;
+        let totalSkipped = 0;
+
+        const sleep = (ms) => new Promise(resolve => setTimeout(resolve, ms));
+
+        try {
+            for (let i = 0; i < banners.length; i++) {
+                const b = banners[i];
+                const statEl = document.getElementById(`syncStat_${b.gachaType}`);
+                const basePct = Math.round((i / banners.length) * 100);
+                const slicePct = Math.round(100 / banners.length);
+
+                let endId = '0';
+                let hasMore = true;
+                let batchCount = 0;
+                const collectedItems = [];
+
+                if (statEl) {
+                    statEl.className = 'fw-bold text-warning';
+                    statEl.innerText = 'Mengambil...';
+                }
+
+                while (hasMore) {
+                    if (wishSyncAbortController.signal.aborted) {
+                        throw new Error('Sinkronisasi dibatalkan oleh pengguna.');
+                    }
+
+                    batchCount++;
+                    statusText.innerText = `Mengambil ${b.label} (batch #${batchCount}, ${collectedItems.length} data baru)...`;
+
+                    const resp = await fetch(fetchUrl, {
+                        method: 'POST',
+                        headers: {
+                            'Content-Type': 'application/json',
+                            'Accept': 'application/json',
+                            'X-CSRF-TOKEN': csrfToken,
+                        },
+                        body: JSON.stringify({
+                            game_account_id: accountId,
+                            wish_url: wishUrl,
+                            gacha_type: b.gachaType,
+                            end_id: endId,
+                            pages: 3,
+                            force_full: forceFull,
+                        }),
+                        signal: wishSyncAbortController.signal,
+                    });
+
+                    const data = await resp.json();
+                    if (!resp.ok || !data.success) {
+                        throw new Error(data.message || `Gagal mengambil data banner ${b.label}.`);
+                    }
+
+                    if (Array.isArray(data.items) && data.items.length > 0) {
+                        collectedItems.push(...data.items);
+                    }
+
+                    endId = data.next_end_id || endId;
+                    hasMore = Boolean(data.has_more);
+
+                    const curPct = Math.min(basePct + Math.round(slicePct * 0.8), basePct + Math.min(batchCount * 4, Math.round(slicePct * 0.8)));
+                    progressBar.style.width = `${Math.max(5, curPct)}%`;
+                    percentEl.innerText = `${Math.max(5, curPct)}%`;
+
+                    if (statEl) {
+                        statEl.innerText = `${collectedItems.length} ditemukan`;
+                    }
+
+                    if (hasMore) {
+                        await sleep(350);
+                    }
+                }
+
+                // Simpan data banner ini ke database
+                if (collectedItems.length > 0) {
+                    statusText.innerText = `Menyimpan ${collectedItems.length} wish ${b.label} ke database...`;
+                    const saveResp = await fetch(saveUrl, {
+                        method: 'POST',
+                        headers: {
+                            'Content-Type': 'application/json',
+                            'Accept': 'application/json',
+                            'X-CSRF-TOKEN': csrfToken,
+                        },
+                        body: JSON.stringify({
+                            game_account_id: accountId,
+                            banner_type: b.bannerType,
+                            items: collectedItems,
+                        }),
+                        signal: wishSyncAbortController.signal,
+                    });
+
+                    const saveData = await saveResp.json();
+                    if (!saveResp.ok || !saveData.success) {
+                        throw new Error(saveData.message || `Gagal menyimpan data banner ${b.label}.`);
+                    }
+
+                    totalImported += Number(saveData.imported || 0);
+                    totalSkipped += Number(saveData.skipped || 0);
+
+                    if (statEl) {
+                        statEl.className = 'fw-bold text-success';
+                        statEl.innerText = `+${saveData.imported || 0} baru`;
+                    }
+                } else if (statEl) {
+                    statEl.className = 'fw-bold text-info';
+                    statEl.innerText = 'Up to date';
+                }
+
+                const donePct = Math.round(((i + 1) / banners.length) * 100);
+                progressBar.style.width = `${donePct}%`;
+                percentEl.innerText = `${donePct}%`;
+
+                if (i < banners.length - 1) {
+                    await sleep(350);
+                }
+            }
+
+            progressBar.classList.remove('progress-bar-animated');
+            statusText.innerText = 'Sinkronisasi selesai!';
+            showSyncAlert(
+                'success',
+                `Sync berhasil! <strong>${totalImported}</strong> riwayat wish baru ditambahkan` +
+                (totalSkipped > 0 ? ` (${totalSkipped} duplikat dilewati). ` : '. ') +
+                'Halaman akan dimuat ulang...'
+            );
+
+            setTimeout(() => {
+                window.location.reload();
+            }, 1400);
+        } catch (err) {
+            progressBar.classList.remove('bg-success', 'progress-bar-animated');
+            progressBar.classList.add('bg-danger');
+            const msg = err?.name === 'AbortError' ? 'Sinkronisasi dibatalkan.' : (err?.message || 'Terjadi kesalahan saat sync.');
+            statusText.innerText = 'Sinkronisasi dihentikan.';
+            showSyncAlert('error', msg);
+        } finally {
+            btnStart.disabled = false;
+            btnCancel.disabled = false;
+            btnClose.disabled = false;
+            urlInput.disabled = false;
+            btnAbort.classList.add('d-none');
+            wishSyncAbortController = null;
+        }
+    }
+
     function toggleWish5Fields() {
         const val = document.getElementById('wishRaritySelect')?.value;
         const box = document.getElementById('boxWish5Extra');
